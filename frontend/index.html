@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>J.A.R.V.I.S</title>
+  <meta name="theme-color" content="#02060f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="J.A.R.V.I.S" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
+  <meta property="og:image" content="/logo.jpg" />
+  <link rel="preload" as="image" href="/logo-mark-96.png" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #02060f;
+      --neon: #18a9ff;
+      --neon2: #5ad6ff;
+      --text: #d9eeff;
+      --muted: #6f9dc9;
+      --ok: #19e6a0;
+      --warn: #ffb347;
+      --danger: #ff6b7b;
+      --edge: linear-gradient(135deg, #43ccff 0%, #0e66b8 45%, #2db6ff 100%);
+      --fill: rgba(4, 15, 38, .92);
+      --hud: "Bahnschrift", "Rajdhani", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background:
+        radial-gradient(70% 55% at 45% 38%, #0b2f73 0%, rgba(7, 26, 66, 0) 70%),
+        radial-gradient(40% 40% at 92% 0%, #0a2250 0%, transparent 70%),
+        linear-gradient(rgba(25, 140, 255, .045) 1px, transparent 1px) 0 0 / 38px 38px,
+        linear-gradient(90deg, rgba(25, 140, 255, .045) 1px, transparent 1px) 0 0 / 38px 38px,
+        var(--bg);
+      color: var(--text);
+      font-family: var(--hud);
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--neon2); outline-offset: 2px; }
+    svg.i { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+    /* ---- HUD panel with cut corners and a neon rim ---- */
+    .cut { --c: 14px; --fill: rgba(4, 15, 38, .92); isolation: isolate; background: var(--edge);
+      clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
+    .cut:not(dialog) { position: relative; }
+    .cut::before { content: ""; position: absolute; inset: 1px; z-index: -1; background: var(--fill);
+      clip-path: polygon(calc(var(--c) - .4px) 0, 100% 0, 100% calc(100% - var(--c) + .4px), calc(100% - var(--c) + .4px) 100%, 0 100%, 0 calc(var(--c) - .4px)); }
+
+    /* ---- layout: desktop ---- */
+    .hud {
+      position: relative; height: 100dvh; display: grid; gap: 10px;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      grid-template-columns: 200px minmax(0, 1fr) minmax(340px, 32%);
+      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+      grid-template-areas: "title title title" "side stage card" "side stage chat" "side input input" "side foot foot";
+    }
+    .frame { position: absolute; inset: 4px; pointer-events: none; border: 1px solid rgba(24, 169, 255, .28);
+      background:
+        linear-gradient(var(--neon), var(--neon)) 0 0 / 26px 2px no-repeat, linear-gradient(var(--neon), var(--neon)) 0 0 / 2px 26px no-repeat,
+        linear-gradient(var(--neon), var(--neon)) 100% 0 / 26px 2px no-repeat, linear-gradient(var(--neon), var(--neon)) 100% 0 / 2px 26px no-repeat,
+        linear-gradient(var(--neon), var(--neon)) 0 100% / 26px 2px no-repeat, linear-gradient(var(--neon), var(--neon)) 0 100% / 2px 26px no-repeat,
+        linear-gradient(var(--neon), var(--neon)) 100% 100% / 26px 2px no-repeat, linear-gradient(var(--neon), var(--neon)) 100% 100% / 2px 26px no-repeat; }
+
+    /* ---- title bar ---- */
+    .titlebar { grid-area: title; --c: 16px; display: flex; align-items: center; gap: 14px; padding: 8px 18px; }
+    .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; min-width: 0; }
+    .brand .logo-img { width: 52px; height: 52px; flex: none; display: block; object-fit: cover; aspect-ratio: 1 / 1; border-radius: 50%; background: #02060f;
+      box-shadow: 0 0 0 1px rgba(90, 214, 255, .55), 0 0 14px rgba(40, 170, 255, .85), 0 0 30px rgba(24, 130, 255, .35); }
+    .brand h1 { margin: 0; font-size: clamp(1.2rem, 3vw, 2rem); font-weight: 700; letter-spacing: .22em; line-height: 1.1; text-shadow: 0 0 14px rgba(30, 160, 255, .9); white-space: nowrap; }
+    .brand p { margin: 2px 0 0; font-size: .8rem; letter-spacing: .04em; color: #cfe8ff; }
+    .online { display: flex; align-items: center; gap: 8px; color: #19e6c0; font-size: .95rem; letter-spacing: .1em; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+    .dot.on { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .dot.warn { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+    .dot.off { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+    .online.warn { color: var(--warn); }
+    .online.off { color: var(--danger); }
+    .winbtns { display: flex; gap: 4px; padding-left: 14px; border-left: 1px solid rgba(24, 169, 255, .4); }
+    .winbtns button { width: 34px; height: 30px; display: grid; place-items: center; background: none; border: 0; color: var(--neon2); }
+    .winbtns button:hover { background: rgba(24, 169, 255, .18); }
+    .hbtn { display: inline-flex; align-items: center; gap: 8px; background: rgba(24, 169, 255, .1); border: 1px solid var(--neon); color: var(--neon2); padding: 7px 14px; border-radius: 4px; font-size: .85rem; letter-spacing: .04em; }
+    .hbtn:hover { background: rgba(24, 169, 255, .24); }
+    .hbtn.primary { background: linear-gradient(180deg, #2db6ff, #0f78d6); color: #02101f; border-color: #5ad6ff; font-weight: 600; }
+    .hbtn.danger { color: var(--danger); border-color: rgba(255, 107, 123, .6); background: rgba(255, 107, 123, .08); }
+
+    /* ---- side menu ---- */
+    .side { grid-area: side; --c: 18px; display: flex; flex-direction: column; padding: 16px 12px 14px; min-height: 0; overflow: hidden; }
+    .nav { display: flex; flex-direction: column; gap: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 14px; padding: 11px 14px; background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--text); text-align: left; font-size: .98rem; letter-spacing: .03em; }
+    .nav-item:hover { background: rgba(24, 169, 255, .12); }
+    .nav-item[aria-current="page"] { color: #fff; border-color: var(--neon); background: linear-gradient(90deg, rgba(24, 169, 255, .38), rgba(24, 169, 255, .08)); box-shadow: inset 0 0 14px rgba(40, 180, 255, .45), 0 0 12px rgba(24, 169, 255, .35); }
+    .nav-item svg { width: 24px; height: 24px; color: var(--neon2); }
+    .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; font-size: .78rem; color: var(--muted); }
+    .side-foot strong { color: var(--text); letter-spacing: .12em; }
+    .side-foot hr { width: 100%; border: 0; border-top: 1px solid rgba(24, 169, 255, .4); margin: 2px 0; }
+    .side-foot p { margin: 0; line-height: 1.45; }
+    .emblem { width: 84px; height: 84px; margin: 8px auto 0; color: var(--neon2); position: relative; display: grid; place-items: center; filter: drop-shadow(0 0 8px rgba(40, 170, 255, .9)); }
+    .emblem svg { width: 100%; height: 100%; }
+    .emblem img { width: 100%; height: 100%; display: block; object-fit: cover; aspect-ratio: 1 / 1; border-radius: 50%; background: #02060f; }
+    .about-logo { display: block; width: min(300px, 70%); aspect-ratio: 1 / 1; height: auto; margin: 4px auto 14px; object-fit: contain; border-radius: 14px; background: #02060f;
+      box-shadow: 0 0 0 1px rgba(24, 169, 255, .45), 0 0 26px rgba(24, 150, 255, .45); }
+    .emblem::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px dashed rgba(90, 214, 255, .55); animation: spin 14s linear infinite; }
+
+    /* ---- hologram stage ---- */
+    .stage { grid-area: stage; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+    .holo { position: relative; flex: 1; min-height: 0; }
+    .holo canvas { position: absolute; left: 0; top: 0; width: 100%; height: 80%; }
+    .beam { position: absolute; left: 50%; bottom: 17%; width: 30%; height: 34%; transform: translateX(-50%); background: linear-gradient(to top, rgba(60, 180, 255, .55), rgba(60, 180, 255, 0)); clip-path: polygon(14% 100%, 86% 100%, 100% 0, 0 0); }
+    .platform { position: absolute; left: 50%; bottom: 7%; width: min(86%, 560px); aspect-ratio: 1 / .34; transform: translateX(-50%); perspective: 600px; }
+    .platform i { position: absolute; left: 50%; top: 50%; border-radius: 50%; border: 2px solid rgba(60, 185, 255, .85); transform: translate(-50%, -50%) rotateX(70deg); box-shadow: 0 0 18px rgba(40, 160, 255, .7), inset 0 0 14px rgba(40, 160, 255, .5); }
+    .platform i:nth-child(1) { width: 100%; aspect-ratio: 1; border-style: solid; animation: ring 24s linear infinite; }
+    .platform i:nth-child(2) { width: 82%; aspect-ratio: 1; border: 3px dashed rgba(90, 214, 255, .8); animation: ring 14s linear infinite reverse; }
+    .platform i:nth-child(3) { width: 62%; aspect-ratio: 1; animation: ring 18s linear infinite; }
+    .platform i:nth-child(4) { width: 40%; aspect-ratio: 1; background: radial-gradient(circle, rgba(200, 240, 255, .9), rgba(40, 160, 255, .35) 60%, transparent 72%); border-color: rgba(190, 235, 255, .95); }
+    @keyframes ring { to { transform: translate(-50%, -50%) rotateX(70deg) rotate(360deg); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .reactor-orb { display: none; position: absolute; left: 50%; top: 9%; height: 66%; aspect-ratio: 1; transform: translateX(-50%); }
+    .reactor-orb > * { position: absolute; border-radius: 50%; }
+    .reactor-orb .core { inset: 30%; background: radial-gradient(circle, #fff 0%, #bfeaff 20%, #3bb4ff 52%, rgba(20, 100, 220, .15) 78%, transparent 80%); box-shadow: 0 0 50px rgba(50, 170, 255, .95), 0 0 110px rgba(30, 130, 255, .6); animation: breathe 3.6s ease-in-out infinite; }
+    .reactor-orb .r1 { inset: 12%; border: 3px solid rgba(100, 215, 255, .95); box-shadow: 0 0 18px rgba(60, 180, 255, .8), inset 0 0 18px rgba(60, 180, 255, .5); }
+    .reactor-orb .r2 { inset: 3%; border: 2px dashed rgba(90, 200, 255, .75); animation: spin 22s linear infinite; }
+    .reactor-orb .r3 { inset: 20%; border: 2px solid transparent; border-top-color: #bfeaff; border-bottom-color: #4fc3ff; animation: spin 5s linear infinite; }
+    .reactor-orb .r4 { inset: -6%; background: repeating-conic-gradient(rgba(70, 190, 255, .9) 0 1.6deg, transparent 1.6deg 9deg);
+      -webkit-mask: radial-gradient(circle, transparent 66%, #000 67% 72%, transparent 73%); mask: radial-gradient(circle, transparent 66%, #000 67% 72%, transparent 73%); animation: spin 40s linear infinite reverse; }
+    @keyframes breathe { 50% { transform: scale(1.06); } }
+    .orb-btn { position: absolute; inset: 0 12% 14% 12%; background: none; border: 0; border-radius: 50%; }
+    #status { margin: 4px 0 2px; min-height: 1.3em; text-align: center; font-size: .86rem; letter-spacing: .06em; color: var(--muted); }
+    body[data-state="listening"] .holo { filter: hue-rotate(-18deg) saturate(1.2); }
+    body[data-state="thinking"] .platform i:nth-child(2) { animation-duration: 3s; }
+    body[data-state="speaking"] .reactor-orb .core { animation-duration: .7s; }
+
+    /* ---- identity card + mask ---- */
+    .idrow { grid-area: card; display: flex; gap: 10px; min-width: 0; }
+    .idcard { flex: 1; --c: 20px; padding: 14px 20px 12px; min-width: 0; }
+    .idcard h2 { margin: 0; font-size: 1.55rem; letter-spacing: .2em; font-weight: 700; text-shadow: 0 0 12px rgba(30, 160, 255, .85); }
+    .idcard .sub { margin: 2px 0 0; font-size: .85rem; color: #cfe8ff; }
+    .idcard hr { border: 0; border-top: 1px solid rgba(24, 169, 255, .55); margin: 10px 0 8px; }
+    .idcard .line { margin: 0; font-size: 1.1rem; color: var(--neon2); }
+    .mask { width: clamp(110px, 11vw, 150px); --c: 16px; overflow: hidden; }
+    .mask svg { width: 100%; height: 100%; display: block; }
+    .mask .eye { fill: #bff0ff; filter: drop-shadow(0 0 4px #5ad6ff); }
+    body[data-state="speaking"] .mask .eye, body[data-state="listening"] .mask .eye { fill: #fff; animation: breathe .8s ease-in-out infinite; }
+
+    /* ---- chat ---- */
+    .chat { grid-area: chat; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; padding: 6px 8px 6px 2px; scrollbar-width: thin; scrollbar-color: var(--neon) transparent;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px); mask-image: linear-gradient(to bottom, transparent 0, #000 22px); }
+    .row { display: flex; align-items: flex-end; gap: 10px; max-width: 100%; }
+    .row.me { justify-content: flex-end; }
+    .row.err { justify-content: center; color: var(--danger); font-size: .88rem; text-align: center; }
+    .ava { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--neon); background: rgba(10, 40, 90, .7); color: var(--neon2); box-shadow: 0 0 10px rgba(24, 169, 255, .55); }
+    .ava svg { width: 24px; height: 24px; }
+    .bub { --c: 10px; padding: 10px 16px; line-height: 1.45; overflow-wrap: anywhere; max-width: min(86%, 520px); font-size: .98rem; }
+    .row.me .bub { --fill: rgba(8, 38, 92, .94); }
+    .bub a { color: var(--neon2); }
+    .empty { margin: auto; text-align: center; color: var(--muted); font-size: .95rem; max-width: 30ch; letter-spacing: .02em; }
+    .player-card { --c: 12px; width: min(100%, 420px); }
+    .player-card .slot { aspect-ratio: 16 / 9; background: #000; margin: 1px 1px 0; }
+    .player-card iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .player-card .thumb { width: 100%; height: 100%; border: 0; background-size: cover; background-position: center; display: grid; place-items: center; }
+    .player-card .thumb span { width: 54px; height: 54px; border-radius: 50%; background: rgba(2, 10, 28, .82); border: 2px solid var(--neon2); display: grid; place-items: center; font-size: 1.2rem; color: var(--neon2); padding-left: 4px; box-shadow: 0 0 16px rgba(60, 180, 255, .8); }
+    .player-card .meta { display: flex; flex-direction: column; gap: 2px; padding: 9px 14px 12px; font-size: .9rem; }
+    .player-card .meta span { color: var(--muted); font-size: .8rem; }
+    .player-card .meta a { color: var(--neon2); font-size: .84rem; }
+
+    /* ---- composer + footer ---- */
+    .composer { grid-area: input; --c: 16px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+    .composer input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 10px 6px; font-size: 1rem; }
+    .composer input::placeholder { color: var(--muted); }
+    .composer input:focus { outline: none; }
+    .round { width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgba(8, 36, 84, .8); border: 1.5px solid var(--neon); color: var(--neon2); box-shadow: 0 0 12px rgba(24, 169, 255, .5); }
+    .round svg { width: 22px; height: 22px; }
+    .round.live { background: #5cffd5; border-color: #5cffd5; color: #02241c; box-shadow: 0 0 18px #5cffd5; }
+    .round.go { background: linear-gradient(180deg, #3cc0ff, #0f7ae0); border-color: #7fdcff; color: #02101f; }
+    .foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: .74rem; letter-spacing: .32em; color: #6fb8ee; padding-bottom: 2px; text-align: center; }
+    .foot .bars { width: 44px; height: 8px; background: repeating-linear-gradient(115deg, var(--neon) 0 6px, transparent 6px 10px); }
+
+    /* ---- dialogs ---- */
+    dialog.dlg { --c: 20px; width: min(600px, 94vw); max-height: 88dvh; padding: 0; border: 0; color: var(--text); overflow: hidden; }
+    dialog.dlg::backdrop { background: rgba(1, 4, 12, .82); }
+    .dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px 12px; border-bottom: 1px solid rgba(24, 169, 255, .4); }
+    .dlg-head h2 { margin: 0; font-size: 1.1rem; letter-spacing: .18em; text-transform: uppercase; text-shadow: 0 0 10px rgba(30, 160, 255, .8); }
+    .dlg-body { padding: 4px 22px 20px; overflow-y: auto; max-height: calc(88dvh - 58px); scrollbar-width: thin; scrollbar-color: var(--neon) transparent; }
+    .dlg-body h3 { margin: 20px 0 8px; font-size: .86rem; letter-spacing: .14em; color: var(--neon2); text-transform: uppercase; }
+    .row2 { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .row2 input[type="text"], .field, textarea { flex: 1; min-width: 0; background: rgba(2, 10, 28, .9); border: 1px solid rgba(24, 169, 255, .5); border-radius: 4px; padding: 9px 12px; }
+    textarea { width: 100%; min-height: 84px; resize: vertical; margin-bottom: 8px; }
+    select.field { width: 100%; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--neon2) 50%), linear-gradient(135deg, var(--neon2) 50%, transparent 50%); background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+    select.field option { background: #04122c; }
+    ul.items { list-style: none; margin: 0; padding: 0; }
+    ul.items li { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(24, 169, 255, .2); font-size: .93rem; }
+    ul.items small { display: block; color: var(--muted); }
+    ul.items button { background: none; border: 0; color: var(--muted); font-size: 1.1rem; padding: 0 4px; }
+    .none { color: var(--muted); font-size: .9rem; line-height: 1.5; }
+    .topics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .tag { border: 1px solid rgba(24, 169, 255, .6); background: rgba(24, 169, 255, .1); border-radius: 999px; padding: 3px 12px; font-size: .84rem; }
+    .switch { display: flex; align-items: center; gap: 12px; padding: 12px 0 4px; font-size: .95rem; cursor: pointer; }
+    .switch input { width: 20px; height: 20px; accent-color: var(--neon); flex: none; }
+    .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+    .tools button { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; padding: 8px 10px; background: rgba(24, 169, 255, .09); border: 1px solid rgba(24, 169, 255, .55); border-radius: 4px; font-size: .9rem; }
+    .tools button:hover { background: rgba(24, 169, 255, .24); }
+    .steps { padding-left: 20px; line-height: 1.6; }
+    a.hbtn { text-decoration: none; justify-content: center; }
+    .hbtn.big { padding: 12px 18px; font-size: 1rem; }
+    .inst-status { margin: 0 0 10px; padding: 9px 12px; border: 1px solid rgba(24, 169, 255, .5); border-left-width: 4px; border-radius: 4px; background: rgba(24, 169, 255, .08); font-size: .92rem; line-height: 1.45; }
+    .inst-status.ok { border-color: var(--ok); color: var(--ok); }
+    .inst-status.warn { border-color: var(--warn); color: var(--warn); }
+    .inst-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+    .inst-actions .hbtn { flex: 1 1 200px; }
+    .guide .note { margin: 6px 0 4px; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+    .consent { text-align: center; padding: 26px 24px 22px; }
+    .consent .mini { width: 70px; height: 70px; margin: 0 auto 14px; color: var(--neon2); filter: drop-shadow(0 0 10px rgba(50, 170, 255, .9)); }
+    .consent h2 { margin: 0 0 10px; font-size: 1.35rem; letter-spacing: .12em; }
+    .consent p { margin: 0 0 12px; line-height: 1.5; }
+    .consent .fine { color: var(--muted); font-size: .84rem; }
+    .consent .btns { display: grid; gap: 8px; margin-top: 16px; }
+    .consent .hbtn { justify-content: center; padding: 12px 14px; font-size: 1rem; }
+
+    /* ---- history upload (Memory panel + chat card) ---- */
+    .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 18px 14px; margin: 8px 0; border: 1.5px dashed var(--neon); border-radius: 6px; background: rgba(24, 169, 255, .07); color: var(--neon2); cursor: pointer; }
+    .drop:hover, .drop.over { background: rgba(24, 169, 255, .2); box-shadow: 0 0 14px rgba(24, 169, 255, .4); }
+    .drop svg { width: 30px; height: 30px; }
+    .drop small { color: var(--muted); }
+    .up-list { display: flex; flex-direction: column; margin: 6px 0; font-size: .88rem; }
+    .up-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(24, 169, 255, .15); }
+    .up-row b { font-weight: 500; overflow-wrap: anywhere; }
+    .up-row span { text-align: right; color: var(--muted); }
+    .up-row.ok span { color: var(--ok); }
+    .up-row.err span { color: var(--danger); }
+    .guide details { border: 1px solid rgba(24, 169, 255, .35); border-radius: 4px; margin: 6px 0; padding: 4px 12px; background: rgba(2, 10, 28, .5); }
+    .guide summary { cursor: pointer; padding: 5px 0; color: var(--neon2); letter-spacing: .04em; }
+    .guide ol { margin: 4px 0 8px; padding-left: 20px; line-height: 1.55; font-size: .9rem; }
+    .guide .note { margin: 2px 0 8px; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+    .guide-card { max-width: min(96%, 560px) !important; width: 100%; }
+    .guide-card strong { display: block; margin-bottom: 4px; letter-spacing: .04em; }
+    .guide-card select.field { margin: 8px 0; }
+    .hist-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+    label.hbtn { cursor: pointer; }
+    .keystatus { margin: 6px 0 4px; min-height: 1.3em; font-size: .88rem; line-height: 1.45; color: var(--muted); }
+    .keystatus.ok { color: var(--ok); }
+    .keystatus.err { color: var(--danger); }
+    .dlg-body a { color: var(--neon2); }
+    .dlg-body input[type="password"].field, .dlg-body input[type="text"].field { width: 100%; margin-bottom: 8px; }
+
+    /* ---- reminders ---- */
+    .bell { position: relative; padding: 7px 10px; }
+    .bell svg { width: 20px; height: 20px; }
+    .badge { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--neon); color: #02101f; font-size: .68rem; font-weight: 700; display: grid; place-items: center; }
+    .badge.late { background: var(--warn); animation: breathe 1.2s ease-in-out infinite; }
+    ul.items li.late small { color: var(--warn); }
+    .rem-act { display: flex; flex: none; }
+    .rem-form { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+    .rem-form input[type="datetime-local"] { width: 100%; color-scheme: dark; }
+    .rem-ol { margin: 6px 0 0; padding-left: 22px; }
+    .rem-ol li.late { color: var(--warn); }
+    #remAlert { position: fixed; z-index: 60; inset: auto; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); margin: 0; padding: 0; border: 0; background: transparent; color: var(--text); width: min(94vw, 440px); overflow: visible; }
+    .rem-alert { --c: 16px; padding: 14px 18px; }
+    .rem-alert strong { letter-spacing: .12em; color: var(--warn); }
+    .rem-alert ul { list-style: none; margin: 8px 0; padding: 0; }
+    .rem-alert li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(24, 169, 255, .2); }
+    .rem-alert small { display: block; color: var(--muted); }
+
+    /* ---- history search card (inside a chat bubble) ---- */
+    .hq { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(24, 169, 255, .3); font-size: .86rem; }
+    .hq-title { display: block; letter-spacing: .06em; color: var(--neon2); margin-bottom: 2px; }
+    .hq.none .hq-title { color: var(--warn); }
+    .hq-meta { color: var(--muted); font-size: .78rem; line-height: 1.4; margin-bottom: 6px; }
+    .hq-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+    .hq-tags .tag { font-size: .78rem; padding: 2px 10px; }
+    .hq-tags .tag.up { border-color: var(--ok); color: var(--ok); }
+    .hq-sub { margin: 6px 0 2px; color: var(--muted); font-size: .76rem; letter-spacing: .05em; }
+    .hq-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }
+    .hq-list li { padding: 6px 9px; border-left: 2px solid var(--neon); background: rgba(24, 169, 255, .07); line-height: 1.4; overflow-wrap: anywhere; }
+    .hq-list small { display: block; color: var(--muted); font-size: .74rem; margin-bottom: 2px; }
+    .hq-list mark { background: rgba(255, 179, 71, .28); color: var(--text); border-radius: 2px; padding: 0 1px; }
+
+    /* ---- contacts and phone calls ---- */
+    .call-card { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .call-card .hbtn { justify-content: center; text-align: center; }
+    .call-card small { color: var(--muted); font-size: .78rem; line-height: 1.4; }
+    .ct-form input.field { width: 100%; }
+    .ct-form .hbtn { justify-content: center; }
+    .ct-act { display: flex; flex: none; align-items: center; gap: 6px; }
+    ul.items .ct-act a.hbtn { padding: 5px 12px; font-size: .8rem; }
+
+    /* ---- quick actions ---- */
+    .tools button.macro { border-color: var(--neon2); background: rgba(24, 169, 255, .16); font-weight: 600; }
+    .mac-form select.field, .mac-form input.field { width: 100%; }
+    .mac-form .row2 { margin: 0; }
+    .mac-form .row2 .hbtn { flex: 1; justify-content: center; }
+
+    /* ---- compact mode (the "minimize" button hides the hologram) ---- */
+    body.compact .stage { display: none; }
+
+    /* ---- laptop: small height ---- */
+    @media (min-width: 900px) and (max-height: 640px) {
+      .idcard { padding: 8px 18px; } .idcard .sub { display: none; } .emblem { width: 60px; height: 60px; } .nav-item { padding: 8px 12px; }
+    }
+    @media (min-width: 900px) {
+      body.compact .hud { grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: "title title" "side card" "side chat" "side input" "side foot"; }
+    }
+
+    /* ---- tablet (Image 2 style): compact vertical layout ---- */
+    @media (max-width: 899px) {
+      .hud { grid-template-columns: 146px minmax(0, 1fr) minmax(200px, 40%); grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 8px;
+        grid-template-areas: "title title title" "side stage card" "side chat chat" "side input input" "side foot foot"; }
+      .stage { height: clamp(170px, 27vh, 280px); }
+      .idrow { align-self: start; }
+      .mask, .beam, .holo canvas { display: none; }
+      .reactor-orb { display: block; }
+      .platform { bottom: 3%; width: min(100%, 340px); }
+      .nav-item { gap: 12px; padding: 11px 12px; font-size: .92rem; }
+      .brand p { font-size: .7rem; }
+      .emblem { width: 64px; height: 64px; }
+      body.compact .hud { grid-template-columns: 146px minmax(0, 1fr); grid-template-areas: "title title" "side card" "side chat" "side input" "side foot"; }
+    }
+
+    /* ---- phone ---- */
+    @media (max-width: 599px) {
+      .hud { grid-template-columns: 54px minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; gap: 6px; padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+        grid-template-areas: "title title" "side stage" "side card" "side chat" "side input" "side foot"; }
+      .frame { inset: 2px; }
+      .stage { height: clamp(125px, 21vh, 200px); }
+      .titlebar { padding: 6px 10px; gap: 8px; --c: 12px; }
+      .brand { gap: 8px; }
+      .brand .logo-img { width: 34px; height: 34px; }
+      .nav { gap: 5px; }
+      .brand h1 { font-size: 1.05rem; letter-spacing: .14em; }
+      .brand p { font-size: .56rem; letter-spacing: 0; }
+      .online { font-size: .66rem; gap: 5px; }
+      .winbtns { padding-left: 6px; gap: 0; }
+      .winbtns button { width: 24px; height: 24px; }
+      .hbtn.install span { display: none; }
+      .hbtn.install { padding: 6px 8px; }
+      .side { padding: 10px 5px; --c: 12px; }
+      .nav-item { justify-content: center; padding: 10px 0; gap: 0; }
+      .nav-item span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .side-foot p, .side-foot hr { display: none; }
+      .emblem { width: 38px; height: 38px; margin-top: 0; }
+      .idcard { padding: 8px 14px; --c: 14px; }
+      .idcard h2 { font-size: 1rem; }
+      .idcard .sub, .idcard hr { display: none; }
+      .idcard .line { font-size: .9rem; margin-top: 2px; }
+      .ava { width: 30px; height: 30px; } .ava svg { width: 19px; height: 19px; }
+      .bub { font-size: .92rem; padding: 8px 12px; max-width: 88%; }
+      .composer { padding: 5px 8px; gap: 6px; }
+      .round { width: 40px; height: 40px; }
+      .foot { font-size: .56rem; letter-spacing: .18em; gap: 8px; } .foot .bars { width: 26px; }
+      .dlg-body, .dlg-head { padding-left: 16px; padding-right: 16px; }
+    }
+    @media (max-width: 400px) { .online span { display: none; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body data-state="idle">
+  <!-- icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-reactor" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="2.6"/>
+        <circle cx="32" cy="32" r="23" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 3.2"/>
+        <path d="M32 47 L13.5 19.5 H50.5 Z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M32 40 L21.5 24.5 H42.5 Z" fill="currentColor" opacity=".35"/>
+        <circle cx="32" cy="29.5" r="4.2" fill="#e6f8ff"/>
+      </symbol>
+      <symbol id="i-brain" viewBox="0 0 48 48">
+        <path d="M24 8C18 4 8 8 8 17c-4 3-4 11 1 14-1 7 7 12 15 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M24 8c6-4 16 0 16 9 4 3 4 11-1 14 1 7-7 12-15 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M24 8v32M14 18c4 0 4 6 0 7M34 18c-4 0-4 6 0 7M13 33c4-2 7 0 8 3M35 33c-4-2-7 0-8 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M40 42v-6M44 42v-9M36 42v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".0"/>
+      </symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+      <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><path d="M12 7.4v.1"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></symbol>
+      <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 20h14"/></symbol>
+      <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+      <symbol id="i-max" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="hud">
+    <div class="frame" aria-hidden="true"></div>
+
+    <header class="titlebar cut">
+      <div class="brand">
+        <img class="logo-img" src="/logo-mark-96.png" srcset="/logo-mark-96.png 1x, /icon-192.png 2x" width="52" height="52" alt="J.A.R.V.I.S logotipi" decoding="async" />
+        <div>
+          <h1>J.A.R.V.I.S</h1>
+          <p>Just A Rather Very Intelligent System</p>
+        </div>
+      </div>
+      <button id="installBtn" class="hbtn install" type="button" hidden>
+        <svg class="i"><use href="#i-install"/></svg><span>Ilovani yuklab olish</span>
+      </button>
+      <button id="remBtn" class="hbtn bell" type="button" aria-label="Eslatmalar va rejalar" title="Eslatmalar va rejalar"><svg class="i"><use href="#i-bell"/></svg><span id="remBadge" class="badge" hidden>0</span></button>
+      <div id="online" class="online" title="Server holati"><i id="dot" class="dot"></i><span id="onlineText">ONLINE</span></div>
+      <div class="winbtns">
+        <button id="winMin" type="button" title="Ixchamlash" aria-label="Ixchamlash"><svg class="i"><use href="#i-min"/></svg></button>
+        <button id="winMax" type="button" title="To'liq ekran" aria-label="To'liq ekran"><svg class="i"><use href="#i-max"/></svg></button>
+        <button id="winClose" type="button" title="Yopish" aria-label="Yopish"><svg class="i"><use href="#i-close"/></svg></button>
+      </div>
+    </header>
+
+    <nav class="side cut" aria-label="Asosiy menyu">
+      <div class="nav">
+        <button class="nav-item" type="button" data-nav="home" aria-current="page" title="Home"><svg class="i"><use href="#i-home"/></svg><span>Home</span></button>
+        <button class="nav-item" type="button" data-nav="settings" title="Settings"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></button>
+        <button class="nav-item" type="button" data-nav="memory" title="Memory"><svg class="i"><use href="#i-brain"/></svg><span>Memory</span></button>
+        <button class="nav-item" type="button" data-nav="tools" title="Tools"><svg class="i"><use href="#i-wrench"/></svg><span>Tools</span></button>
+        <button class="nav-item" type="button" data-nav="install" title="Install"><svg class="i"><use href="#i-install"/></svg><span>Install</span></button>
+        <button class="nav-item" type="button" data-nav="about" title="About"><svg class="i"><use href="#i-info"/></svg><span>About</span></button>
+      </div>
+      <div class="side-foot">
+        <p><strong>J.A.R.V.I.S</strong><br>v1.0.0</p>
+        <hr />
+        <p>Always<br>by your side.</p>
+        <div class="emblem"><img src="/icon-192.png" width="84" height="84" alt="J.A.R.V.I.S" loading="lazy" decoding="async" /></div>
+      </div>
+    </nav>
+
+    <section class="stage" aria-label="Gologramma">
+      <div class="holo">
+        <div class="beam"></div>
+        <canvas id="brain" aria-hidden="true"></canvas>
+        <div class="reactor-orb" aria-hidden="true"><i class="r4"></i><i class="r2"></i><i class="r1"></i><i class="r3"></i><i class="core"></i></div>
+        <div class="platform" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <button id="orb" class="orb-btn" type="button" aria-label="Mikrofonni yoqish"></button>
+      </div>
+      <p id="status" role="status">Gologrammaga bosing va gapiring</p>
+    </section>
+
+    <div class="idrow">
+      <div class="idcard cut">
+        <h2>J.A.R.V.I.S</h2>
+        <p class="sub">Artificial Intelligence Assistant</p>
+        <hr />
+        <p class="line" id="cardLine">Ready to help, sir.</p>
+      </div>
+      <div class="mask cut" aria-hidden="true">
+        <svg viewBox="0 0 120 140" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="mk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b6fc2"/><stop offset=".55" stop-color="#0b2f66"/><stop offset="1" stop-color="#051431"/></linearGradient>
+          </defs>
+          <path d="M6 140 L28 120 L92 120 L114 140 Z" fill="#0a2a5c" stroke="#1d8fe6" stroke-width="1"/>
+          <path d="M60 6 L92 20 L104 52 L100 92 L84 122 L70 134 L50 134 L36 122 L20 92 L16 52 L28 20 Z" fill="url(#mk)" stroke="#43ccff" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M60 6 L60 40 M28 20 L40 44 L60 40 L80 44 L92 20" fill="none" stroke="#2fa6f0" stroke-width="1" opacity=".7"/>
+          <path d="M22 64 L60 74 L98 64 L96 92 L82 118 L70 128 L50 128 L38 118 L24 92 Z" fill="#06214d" stroke="#2fa6f0" stroke-width="1"/>
+          <path class="eye" d="M27 56 L54 62 L51 71 L30 66 Z"/>
+          <path class="eye" d="M93 56 L66 62 L69 71 L90 66 Z"/>
+          <path d="M50 100 H70 M52 106 H68 M54 112 H66" stroke="#43ccff" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
+        </svg>
+      </div>
+    </div>
+
+    <main id="log" class="chat" aria-live="polite">
+      <p class="empty" id="empty">Salom! Men shu yerdaman. Savol bering yoki buyruq ayting.</p>
+    </main>
+
+    <div class="composer cut">
+      <input id="textInput" type="text" placeholder="Buyruq yoki savolingizni yozing..." autocomplete="off" enterkeyhint="send" aria-label="Buyruq yoki savol" />
+      <button id="micBtn" class="round" type="button" aria-label="Mikrofon"><svg class="i"><use href="#i-mic"/></svg></button>
+      <button id="sendBtn" class="round go" type="button" aria-label="Yuborish"><svg class="i"><use href="#i-send"/></svg></button>
+    </div>
+
+    <footer class="foot"><i class="bars"></i><span>J.A.R.V.I.S &mdash; YOUR AI ASSISTANT</span><i class="bars"></i></footer>
+  </div>
+
+  <!-- Permission dialog: shown until the user chooses -->
+  <dialog id="consentDlg" class="dlg cut" aria-labelledby="consentTitle">
+    <div class="consent">
+      <svg class="mini"><use href="#i-reactor"/></svg>
+      <h2 id="consentTitle">Ruxsat berasizmi?</h2>
+      <p>JARVIS sizni yaxshiroq o'rganish va moslashish uchun telefon yoki noutbuk xotirasidagi ma'lumotlardan (suhbatlar tarixi, odatlar, sozlamalar va siz tanlagan fayllardan) foydalanishni xohlaydi. Ruxsat berasizmi?</p>
+      <p class="fine">Rad etsangiz, JARVIS suhbat, eslatma va faktlarni saqlamaydi. Savollaringiz javob olish uchun Gemini'ga yuboriladi. Qaroringizni Memory bo'limi orqali istalgan vaqtda o'zgartirishingiz mumkin.</p>
+      <div class="btns">
+        <button id="consentYes" class="hbtn primary" type="button">Ruxsat berish</button>
+        <button id="consentNo" class="hbtn" type="button">Rad etish</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="installPanel" class="dlg cut" aria-labelledby="installPanelTitle">
+    <div class="dlg-head"><h2 id="installPanelTitle">Install</h2><button class="hbtn" type="button" data-close>Yopish</button></div>
+    <div class="dlg-body">
+      <h3>1. Ilovani qurilmaga o'rnatish</h3>
+      <p id="instStatus" class="inst-status" role="status"></p>
+      <div class="inst-actions">
+        <button id="pwaInstallBtn" class="hbtn primary big" type="button"><svg class="i"><use href="#i-install"/></svg><span>Ilovani hozir o'rnatish</span></button>
+      </div>
+      <div id="instGuides" class="guide"></div>
+
+      <h3>2. Loyiha paketini yuklab olish</h3>
+      <p id="dlInfo" class="none">Paket ma'lumoti yuklanmoqda...</p>
+      <div class="inst-actions">
+        <a id="dlZip" class="hbtn primary big" href="/api/download/project-zip" download="jarvis-app.zip"><svg class="i"><use href="#i-install"/></svg><span>INSTALL: loyihani yuklab olish (ZIP)</span></a>
+        <a id="dlReadme" class="hbtn big" href="/api/download/readme" download="README.txt"><svg class="i"><use href="#i-install"/></svg><span>README.txt</span></a>
+      </div>
+      <p class="none">ZIP ichida kod, frontend fayllari, logotip, README va .env.example bor. Maxfiy fayllar (.env, jarvis_memory.json, API kalitlar, loglar, kesh, virtual muhit) ZIP'ga kirmaydi.</p>
+    </div>
+  </dialog>
+
+  <dialog id="installDlg" class="dlg cut" aria-labelledby="installTitle">
+    <div class="dlg-head"><h2 id="installTitle">Ilovani o'rnatish</h2><button class="hbtn" type="button" data-close>Yopish</button></div>
+    <div class="dlg-body" id="installBody"></div>
+  </dialog>
+
+  <dialog id="settingsDlg" class="dlg cut" aria-labelledby="settingsTitle">
+    <div class="dlg-head"><h2 id="settingsTitle">Settings</h2><button class="hbtn" type="button" data-close>Yopish</button></div>
+    <div class="dlg-body">
+      <h3>Til</h3>
+      <select id="langSelect" class="field" aria-label="Til">
+        <option value="auto">Auto (matndan aniqlanadi)</option>
+        <option value="uz">O'zbek (UZ)</option>
+        <option value="ru">Русский (RU)</option>
+        <option value="en">English (EN)</option>
+        <option value="tr">Türkçe (TR)</option>
+      </select>
+      <p class="none">Mikrofon Auto rejimda o'zbek tilida tinglaydi. Boshqa tilda gapirish uchun tilni shu yerdan tanlang.</p>
+      <h3>Ovoz</h3>
+      <label class="switch"><input id="voiceToggle" type="checkbox" /><span>J.A.R.V.I.S javoblarni ovoz bilan aytsin</span></label>
+      <h3>Gemini API Key</h3>
+      <p class="none">J.A.R.V.I.S savollarga Google Gemini yordamida javob beradi. Umumiy kalit limiti tez tugab qolmasligi uchun o'z shaxsiy kalitingizni kiritishingiz mumkin. Kiritmasangiz, serverdagi standart kalit ishlatiladi.</p>
+      <input id="geminiKey" class="field" type="password" placeholder="AIza..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Gemini API Key" />
+      <label class="switch"><input id="keyShow" type="checkbox" /><span>Kalitni ko'rsatish</span></label>
+      <div class="row2" style="margin-top:6px">
+        <button id="keySave" class="hbtn primary" type="button">Saqlash</button>
+        <button id="keyClear" class="hbtn danger" type="button">Tozalash</button>
+      </div>
+      <p id="keyStatus" class="keystatus" role="status"></p>
+      <div class="guide">
+        <details>
+          <summary>Kalitni qayerdan olaman?</summary>
+          <ol>
+            <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> (aistudio.google.com/apikey) sahifasiga Google akkauntingiz bilan kiring.</li>
+            <li>"Create API key" tugmasini bosing (loyihani tanlang yoki yangisini yarating).</li>
+            <li>Kalitni nusxalab, yuqoridagi maydonga qo'ying va "Saqlash" ni bosing.</li>
+            <li>Bepul rejada daqiqalik va kunlik limitlar bor. Limit tugasa, birozdan keyin urinib ko'ring yoki boshqa kalit kiriting.</li>
+          </ol>
+        </details>
+      </div>
+      <p class="none">Kalit faqat shu brauzerda (localStorage) saqlanadi va har bir so'rov bilan J.A.R.V.I.S serveriga yuboriladi; server uni diskka yozmaydi. Telefon va noutbukda kalitni alohida kiriting. Boshqalar bilan ulashilmaydigan, ishonchli qurilmada ishlating.</p>
+      <h3>Ilova</h3>
+      <p class="none">Telefon yoki noutbukka o'rnatish tugmasi sarlavhada chiqadi. Chiqmasa, About bo'limidagi holatni tekshiring.</p>
+    </div>
+  </dialog>
+
+  <dialog id="toolsDlg" class="dlg cut" aria-labelledby="toolsTitle">
+    <div class="dlg-head"><h2 id="toolsTitle">Tools</h2><button class="hbtn" type="button" data-close>Yopish</button></div>
+    <div class="dlg-body">
+      <h3>Kontaktlar (telefon qilish)</h3>
+      <p class="none">Ism, laqab ("do'stim", "onam") va raqamni saqlang, keyin ayting: "Do'stimga telefon qil".</p>
+      <button id="ctOpen" class="hbtn primary" type="button">Kontaktlar oynasini ochish</button>
+      <h3>Tezkor buyruqlar</h3>
+      <p class="none">Bir bosish bilan yoki nomini aytib ishga tushiring (masalan: "ish rejimi").</p>
+      <div id="macroGrid" class="tools"></div>
+      <h3>Oddiy buyruqlar</h3>
+      <p class="none">Tez buyruqlar. Bosilganda J.A.R.V.I.S shu buyruqni bajaradi. Kompyuter ilovalari noutbukning o'zida ochiladi.</p>
+      <div id="toolsGrid" class="tools"></div>
+      <h3>Yangi tezkor buyruq</h3>
+      <p class="none" id="macHint"></p>
+      <div class="rem-form mac-form">
+        <input id="macName" class="field" type="text" maxlength="40" placeholder="Nomi (masalan: Sport rejimi)" autocomplete="off" />
+        <select id="macType" class="field" aria-label="Qadam turi">
+          <option value="url">Sayt ochish (havola)</option>
+          <option value="music">Musiqa qo'yish (nomi)</option>
+          <option value="app">Kompyuter ilovasini ochish</option>
+          <option value="say">J.A.R.V.I.S gapirsin (matn)</option>
+        </select>
+        <input id="macVal" class="field" type="text" placeholder="https://github.com" autocomplete="off" />
+        <select id="macApp" class="field" aria-label="Ilova" hidden>
+          <option value="notepad">Notepad</option>
+          <option value="calc">Kalkulyator</option>
+          <option value="paint">Paint</option>
+          <option value="explorer">Fayllar</option>
+          <option value="telegram">Telegram</option>
+        </select>
+        <div class="row2">
+          <button id="macStepAdd" class="hbtn" type="button">Qadam qo'shish</button>
+          <button id="macSave" class="hbtn primary" type="button">Buyruqni saqlash</button>
+        </div>
+      </div>
+      <ul id="macSteps" class="items"></ul>
+      <h3>Mening tezkor buyruqlarim</h3>
+      <ul id="macList" class="items"></ul>
+    </div>
+  </dialog>
+
+  <dialog id="contactsDlg" class="dlg cut" aria-labelledby="ctTitle">
+    <div class="dlg-head"><h2 id="ctTitle">Kontaktlar</h2><button class="hbtn" type="button" data-close>Yopish</button></div>
+    <div class="dlg-body">
+      <h3>Yangi kontakt</h3>
+      <p class="none" id="ctHint"></p>
+      <div class="rem-form ct-form">
+        <input id="ctName" class="field" type="text" maxlength="60" placeholder="Ism (masalan: Alisher Valiyev)" autocomplete="off" />
+        <input id="ctAlias" class="field" type="text" maxlength="80" placeholder="Laqab yoki rol (masalan: do'stim, onam)" autocomplete="off" />
+        <input id="ctPhone" class="field" type="tel" inputmode="tel" maxlength="40" placeholder="+998901234567" autocomplete="off" />
+        <button id="ctSave" class="hbtn primary" type="button">Kontaktni saqlash</button>
+      </div>
+      <h3>Mening kontaktlarim</h3>
+      <ul id="ctList" class="items"></ul>
+    </div>
+  </dialog>
+
+  <dialog id="aboutDlg" class="dlg cut" aria-labelledby="aboutTitle">
+    <div class="dlg-head"><h2 id="aboutTitle">About</h2><button class="hbtn" type="button" data-close>Yopish</button></div>
+    <div class="dlg-body">
+      <img class="about-logo" src="/logo.jpg" width="300" height="300" alt="J.A.R.V.I.S logotipi" loading="lazy" decoding="async" />
+      <h3>J.A.R.V.I.S v1.0.0</h3>
+      <p class="none">Just A Rather Very Intelligent System. Sadoqatli do'st va aqlli yordamchi. Always by your side.</p>
+      <h3>Holat</h3>
+      <ul id="aboutStatus" class="items"></ul>
+    </div>
+  </dialog>
+
+  <dialog id="memDialog" class="dlg cut" aria-labelledby="memTitle">
+    <div class="dlg-head"><h2 id="memTitle">Memory</h2><button class="hbtn" type="button" data-close>Yopish</button></div>
+    <div class="dlg-body">
+      <label class="switch">
+        <input id="consentToggle" type="checkbox" />
+        <span>JARVIS xotira va qurilma ma'lumotlaridan foydalanishiga ruxsat</span>
+      </label>
+      <p class="none" id="consentHint"></p>
+
+      <div id="memSections">
+        <div id="histBox">
+          <h3>Tarix fayllari</h3>
+          <p class="none">Telegram, Instagram, YouTube yoki boshqa manbadan yuklab olingan tarix fayllarini (.json, .html, .txt, .csv yoki .zip) tanlang. J.A.R.V.I.S ularni o'qib, qiziqishlaringiz, mavzularingiz va odatlaringizni o'rganadi. Aniq qidiruv va tahlil uchun yozuvlarning qisqartirilgan matni, sanasi va manbasi (Telegram, Instagram, YouTube) jarvis_memory.json faylida, faqat shu qurilmadagi serverda saqlanadi. Keyin so'rashingiz mumkin: "Oxirgi paytlarda qaysi mavzularda ko'p yozdim?", "... haqida nimalar bor?", "Tariximdan xulosa chiqar". Manbani o'chirsangiz, uning yozuvlari ham o'chadi.</p>
+          <select id="histSource" class="field" aria-label="Manba">
+            <option value="auto">Manba: avtomatik aniqlansin</option>
+            <option value="telegram">Telegram</option>
+            <option value="instagram">Instagram</option>
+            <option value="youtube">YouTube</option>
+            <option value="other">Boshqa manba</option>
+          </select>
+          <label class="drop" id="histDrop" for="histFile">
+            <svg class="i"><use href="#i-upload"/></svg>
+            <strong>Fayllarni tanlang yoki shu yerga tashlang</strong>
+            <small>Bir vaqtda bir nechta fayl yoki ZIP yuklash mumkin (200 MB gacha)</small>
+          </label>
+          <input id="histFile" type="file" multiple accept=".json,.html,.htm,.txt,.csv,.zip" hidden />
+          <div id="histProgress" class="up-list" aria-live="polite"></div>
+          <div class="row2">
+            <button id="histLearn" class="hbtn primary" type="button">Tarixni o'rgan (xulosa)</button>
+          </div>
+          <div id="histGuide"></div>
+          <ul id="sources" class="items"></ul>
+        </div>
+
+        <h3>Profil</h3>
+        <div class="row2">
+          <input id="nameInput" type="text" placeholder="Ismingiz" />
+          <button id="nameSave" class="hbtn primary" type="button">Saqlash</button>
+        </div>
+        <div id="topics" class="topics"></div>
+        <div class="row2">
+          <input id="topicInput" type="text" placeholder="Sevimli mavzu qo'shish" />
+          <button id="topicAdd" class="hbtn" type="button">Qo'shish</button>
+        </div>
+        <ul id="facts" class="items"></ul>
+        <div class="row2" style="margin-top:8px">
+          <input id="factInput" type="text" placeholder="Eslab qolishim kerak bo'lgan fakt" />
+          <button id="factAdd" class="hbtn" type="button">Qo'shish</button>
+        </div>
+
+        <h3>Eslatmalar</h3>
+        <ul id="notes" class="items"></ul>
+        <div class="row2" style="margin-top:8px">
+          <input id="noteInput" type="text" placeholder="Yangi eslatma" />
+          <button id="noteAdd" class="hbtn" type="button">Qo'shish</button>
+        </div>
+
+        <h3>Qurilmadan o'rgatish</h3>
+        <p class="none">Telefon yoki noutbukdan o'zingiz tanlagan fayllarni (.txt, .md, .json, .csv) yuklang yoki matn qo'ying. JARVIS suhbatda ulardan foydalanadi.</p>
+        <input id="kbTitle" type="text" placeholder="Sarlavha (ixtiyoriy)" class="field" style="width:100%;margin-bottom:8px" />
+        <textarea id="kbText" placeholder="Matnni shu yerga qo'ying..."></textarea>
+        <div class="row2">
+          <input id="kbFile" type="file" multiple accept=".txt,.md,.json,.csv,text/plain,application/json" />
+          <button id="kbAdd" class="hbtn primary" type="button">O'rgatish</button>
+        </div>
+        <ul id="kb" class="items"></ul>
+
+        <h3>Tozalash</h3>
+        <div class="row2">
+          <button id="histClear" class="hbtn danger" type="button">Suhbat tarixini tozalash</button>
+          <button id="wipeAll" class="hbtn danger" type="button">Hammasini o'chirish</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="remDlg" class="dlg cut" aria-labelledby="remTitle">
+    <div class="dlg-head"><h2 id="remTitle">Eslatmalar va rejalar</h2><button class="hbtn" type="button" data-close>Yopish</button></div>
+    <div class="dlg-body">
+      <p class="none" id="remHint"></p>
+      <div class="rem-form">
+        <input id="remText" type="text" class="field" placeholder="Yangi eslatma yoki reja" autocomplete="off" />
+        <input id="remWhen" type="datetime-local" class="field" aria-label="Vaqti (ixtiyoriy)" />
+        <button id="remAdd" class="hbtn primary" type="button">Qo'shish</button>
+      </div>
+      <h3>Faol</h3>
+      <ul id="remActive" class="items"></ul>
+      <h3>Bajarilgan</h3>
+      <ul id="remDone" class="items"></ul>
+      <div class="row2" style="margin-top:8px"><button id="remClear" class="hbtn danger" type="button">Bajarilganlarni tozalash</button></div>
+    </div>
+  </dialog>
+
+  <div id="remAlert" role="alert" hidden></div>
+
+  <audio id="player" preload="auto"></audio>
+
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const el = {
+      status: $("status"), card: $("cardLine"), log: $("log"), empty: $("empty"), input: $("textInput"),
+      mic: $("micBtn"), send: $("sendBtn"), lang: $("langSelect"), dot: $("dot"), online: $("online"),
+      onlineText: $("onlineText"), player: $("player"), install: $("installBtn"),
+      dlg: $("memDialog"), consent: $("consentDlg"), installDlg: $("installDlg"),
+    };
+    const RECOG = { auto: "uz-UZ", uz: "uz-UZ", ru: "ru-RU", en: "en-US", tr: "tr-TR" };
+    const SYNTH = { uz: "uz-UZ", ru: "ru-RU", en: "en-US", tr: "tr-TR" };
+    const SILENT = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAIARKwAABCxAgAEABAAZGF0YQQAAAAAAAAA";
+    const GREETING = "Salom! Men shu yerdaman. Savol bering yoki buyruq ayting.";
+    const LABELS = {
+      idle: "Gologrammaga bosing va gapiring", listening: "Eshityapman...",
+      thinking: "O'ylayapman...", speaking: "Gapiryapman...",
+    };
+    const CARD_LABELS = {
+      idle: "Ready to help, sir.", listening: "Listening, sir...",
+      thinking: "Thinking...", speaking: "Speaking...",
+    };
+
+    // ---- helpers ------------------------------------------------------------------
+    function store(key, value) {
+      try {
+        if (value === undefined) return localStorage.getItem(key);
+        if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value);
+      } catch (_) { /* storage may be blocked */ }
+      return null;
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
+      if (!res.ok) {
+        let detail = res.statusText;
+        try { detail = (await res.json()).detail || detail; } catch (_) {}
+        throw new Error(typeof detail === "string" ? detail : "So'rov bajarilmadi");
+      }
+      return res.json();
+    }
+
+    function icon(id, cls) {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      if (cls) svg.setAttribute("class", cls);
+      const use = document.createElementNS(ns, "use");
+      use.setAttribute("href", "#" + id);
+      svg.append(use);
+      return svg;
+    }
+
+    function avatar(id) {
+      const span = document.createElement("span");
+      span.className = "ava";
+      span.append(icon(id, "i"));
+      return span;
+    }
+
+    // ---- permission state ("Ruxsat berasizmi?") ---------------------------------------
+    let consent = store("jarvis-consent"); // "granted" | "denied" | null
+    const memoryOn = () => consent === "granted";
+    const voiceOn = () => store("jarvis-voice") !== "off";
+
+    // ---- IndexedDB: offline copy of the memory (only when permission is granted) ----
+    function idbRun(mode, fn) {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) { reject(new Error("no indexedDB")); return; }
+        const open = indexedDB.open("jarvis", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("kv");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction("kv", mode);
+          const req = fn(tx.objectStore("kv"));
+          tx.oncomplete = () => { db.close(); resolve(req && req.result); };
+          tx.onerror = () => { db.close(); reject(tx.error); };
+        };
+      });
+    }
+    const cacheSet = (value) => (memoryOn() ? idbRun("readwrite", (s) => s.put(value, "snapshot")).catch(() => {}) : Promise.resolve());
+    const cacheGet = () => idbRun("readonly", (s) => s.get("snapshot")).catch(() => null);
+    const cacheClear = () => idbRun("readwrite", (s) => s.clear()).catch(() => {});
+
+    // ---- hologram: a rotating neural-network brain drawn on a canvas -----------------
+    const brain = (() => {
+      const canvas = $("brain");
+      const ctx = canvas.getContext("2d");
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const COLORS = { idle: [58, 168, 255], listening: [92, 255, 213], thinking: [160, 180, 255], speaking: [92, 225, 255] };
+      const SPEED = { idle: 0.22, listening: 0.45, thinking: 1.1, speaking: 0.35 };
+      let W = 0, H = 0, dpr = 1, last = 0, raf = 0, angle = 0.6;
+      const rgb = COLORS.idle.slice();
+      const pts = [], edges = [], pulses = [];
+
+      function prng(seed) {
+        return () => {
+          seed = (seed + 0x6D2B79F5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function blob(rand, cx, cy, cz, rx, ry, rz, n, fold, flat) {
+        for (let i = 0; i < n; i++) {
+          const u = rand() * 2 - 1, t = rand() * Math.PI * 2, q = Math.sqrt(1 - u * u);
+          const k = i % 5 === 0 ? 0.6 + 0.3 * rand() : 1; // a few inner nodes for depth
+          const x = q * Math.cos(t) * k, y = u * k, z = q * Math.sin(t) * k;
+          const bump = 1 + fold * Math.sin(10 * x + 5 * z) + fold * 0.8 * Math.sin(9 * y + 7 * x);
+          let py = y * ry * bump;
+          if (py < 0) py *= flat;                       // flatter underside
+          pts.push({ x: cx + x * rx * bump, y: cy + py, z: cz + z * rz * bump, ph: rand() * 6.28 });
+        }
+      }
+
+      function build() {
+        const rand = prng(11);
+        for (const side of [-1, 1]) {
+          const before = pts.length;
+          blob(rand, side * 0.3, 0.02, 0.02, 0.5, 0.56, 0.92, 300, 0.06, 0.55);   // cerebral hemisphere
+          for (let i = before; i < pts.length; i++) if (side * pts[i].x < 0.02) pts[i].x = side * 0.02; // the fissure
+          blob(rand, side * 0.42, -0.3, 0.12, 0.2, 0.15, 0.42, 70, 0.05, 1);      // temporal lobe
+        }
+        blob(rand, 0, -0.36, -0.7, 0.36, 0.2, 0.26, 90, 0.1, 0.8);                 // cerebellum
+        for (let i = 0; i < 28; i++) {                                              // brain stem
+          const a = (i % 7) / 7 * 6.283, h = Math.floor(i / 7) / 3;
+          pts.push({ x: 0.07 * Math.cos(a), y: -0.32 - 0.42 * h, z: -0.28 + 0.07 * Math.sin(a) - 0.1 * h, ph: rand() * 6.28 });
+        }
+        const seen = new Set();
+        for (let i = 0; i < pts.length; i++) {
+          const near = [];
+          for (let j = 0; j < pts.length; j++) {
+            if (i === j) continue;
+            const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y, dz = pts[i].z - pts[j].z;
+            const d = dx * dx + dy * dy + dz * dz;
+            if (d < 0.045) near.push([d, j]);
+          }
+          near.sort((a, b) => a[0] - b[0]);
+          for (const [, j] of near.slice(0, 3)) {
+            const key = i < j ? i * 2000 + j : j * 2000 + i;
+            if (!seen.has(key)) { seen.add(key); edges.push([i, j]); }
+          }
+        }
+        for (let k = 0; k < 26; k++) pulses.push({ e: Math.floor(rand() * edges.length), t: rand(), v: 0.5 + rand() });
+      }
+
+      function resize() {
+        const r = canvas.getBoundingClientRect();
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        W = r.width; H = r.height;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+
+      function draw(ts) {
+        if (W < 10 || H < 10) return;
+        const dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
+        last = ts;
+        const state = document.body.dataset.state || "idle";
+        const target = COLORS[state] || COLORS.idle;
+        for (let k = 0; k < 3; k++) rgb[k] += (target[k] - rgb[k]) * Math.min(1, dt * 4);
+        if (!reduce) angle += (SPEED[state] || 0.22) * dt;
+        const pulse = state === "speaking" ? 1 + 0.03 * Math.sin(ts / 90) : 1 + 0.008 * Math.sin(ts / 700);
+        const scale = Math.min(W / 2.3, H / 1.7) * pulse;
+        const cx = W / 2, cy = H * 0.5 - 0.1 * scale;
+        const ca = Math.cos(angle), sa = Math.sin(angle), tilt = -0.2, ct = Math.cos(tilt), st = Math.sin(tilt);
+        const proj = new Array(pts.length);
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const x1 = p.x * ca + p.z * sa, z1 = -p.x * sa + p.z * ca;
+          const y1 = p.y * ct - z1 * st, z2 = p.y * st + z1 * ct;
+          const persp = 2.8 / (2.8 - z2);
+          proj[i] = { x: cx + x1 * scale * persp, y: cy - y1 * scale * persp, d: Math.max(0, Math.min(1, (z2 + 0.9) / 1.8)) };
+        }
+        const c = rgb.map(Math.round).join(",");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineWidth = 1;
+        const buckets = [[], [], []];
+        for (const e of edges) {
+          const d = (proj[e[0]].d + proj[e[1]].d) / 2;
+          buckets[d < 0.38 ? 0 : d < 0.65 ? 1 : 2].push(e);
+        }
+        [0.1, 0.22, 0.42].forEach((alpha, b) => {
+          ctx.strokeStyle = "rgba(" + c + "," + alpha + ")";
+          ctx.beginPath();
+          for (const e of buckets[b]) { ctx.moveTo(proj[e[0]].x, proj[e[0]].y); ctx.lineTo(proj[e[1]].x, proj[e[1]].y); }
+          ctx.stroke();
+        });
+        const base = Math.max(0.8, W / 700);
+        for (let i = 0; i < pts.length; i++) {
+          const q = proj[i];
+          const r = (0.8 + 1.5 * q.d) * base;
+          const tw = 0.6 + 0.4 * Math.sin(ts / 600 + pts[i].ph);
+          ctx.fillStyle = "rgba(" + c + "," + (0.25 + 0.6 * q.d) * tw + ")";
+          ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 6.283); ctx.fill();
+          if (i % 9 === 0) {
+            ctx.fillStyle = "rgba(" + c + "," + 0.10 * q.d + ")";
+            ctx.beginPath(); ctx.arc(q.x, q.y, r * 4, 0, 6.283); ctx.fill();
+          }
+        }
+        for (const p of pulses) {
+          p.t += dt * p.v * (state === "thinking" ? 3 : 1);
+          if (p.t >= 1) { p.t = 0; p.e = Math.floor(Math.random() * edges.length); }
+          const a = proj[edges[p.e][0]], b = proj[edges[p.e][1]];
+          const x = a.x + (b.x - a.x) * p.t, y = a.y + (b.y - a.y) * p.t;
+          ctx.fillStyle = "rgba(230,248,255,0.9)";
+          ctx.beginPath(); ctx.arc(x, y, 1.6 * base, 0, 6.283); ctx.fill();
+          ctx.fillStyle = "rgba(" + c + ",0.25)";
+          ctx.beginPath(); ctx.arc(x, y, 5 * base, 0, 6.283); ctx.fill();
+        }
+        ctx.globalCompositeOperation = "source-over";
+      }
+
+      function loop(ts) {
+        raf = 0;
+        if (document.hidden || !canvas.offsetParent) return; // hidden on phones / in compact mode
+        draw(ts);
+        if (!reduce) raf = requestAnimationFrame(loop);
+      }
+      function start() {
+        if (raf || document.hidden || !canvas.offsetParent) return;
+        last = performance.now();
+        raf = requestAnimationFrame(loop);
+      }
+
+      build();
+      if ("ResizeObserver" in window) new ResizeObserver(() => { resize(); start(); }).observe(canvas);
+      else window.addEventListener("resize", () => { resize(); start(); });
+      document.addEventListener("visibilitychange", start);
+      resize();
+      start();
+      return { start };
+    })();
+
+    // ---- UI state ---------------------------------------------------------------------
+    function setState(state, text) {
+      document.body.dataset.state = state;
+      el.status.textContent = text || LABELS[state];
+      el.card.textContent = CARD_LABELS[state];
+      el.mic.classList.toggle("live", state === "listening");
+      brain.start();
+    }
+
+    // ---- history search card: shows the sources and context a history answer is based on ----------
+    function hqMark(node, text, stems) {
+      if (!stems.length) { node.append(document.createTextNode(text)); return; }
+      const re = new RegExp("(?<![\\p{L}\\p{N}])(?:" + stems.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")[\\p{L}\\p{N}']*", "giu");
+      let last = 0, m;
+      while ((m = re.exec(text)) !== null) {
+        if (!m[0]) { re.lastIndex++; continue; }
+        if (m.index > last) node.append(document.createTextNode(text.slice(last, m.index)));
+        const mk = document.createElement("mark");
+        mk.textContent = m[0];
+        node.append(mk);
+        last = m.index + m[0].length;
+      }
+      if (last < text.length) node.append(document.createTextNode(text.slice(last)));
+    }
+
+    function buildHistoryCard(a) {
+      const box = document.createElement("div");
+      box.className = "hq" + (a.found ? "" : " none");
+      const title = document.createElement("strong");
+      title.className = "hq-title";
+      title.textContent = a.title || "";
+      box.append(title);
+      if (a.meta) {
+        const meta = document.createElement("div");
+        meta.className = "hq-meta";
+        meta.textContent = a.meta;
+        box.append(meta);
+      }
+      if (a.topics && a.topics.length) {
+        const tags = document.createElement("div");
+        tags.className = "hq-tags";
+        const up = new Set((a.rising || []).map((r) => r.t));
+        a.topics.forEach((t) => {
+          const tag = document.createElement("span");
+          tag.className = "tag" + (up.has(t.t) ? " up" : "");
+          tag.textContent = t.t + " \u00D7" + t.n + (up.has(t.t) ? " \u2191" : "");
+          tags.append(tag);
+        });
+        box.append(tags);
+      }
+      if (a.matches && a.matches.length) {
+        const stems = (a.terms || []).map((t) => (t.length <= 4 ? t : t.slice(0, Math.max(4, t.length - 3))));
+        const ul = document.createElement("ul");
+        ul.className = "hq-list";
+        a.matches.forEach((m) => {
+          const li = document.createElement("li");
+          const head = document.createElement("small");
+          head.textContent = [m.src, m.date, m.channel, m.kind].filter(Boolean).join(" \u00B7 ");
+          const body = document.createElement("span");
+          hqMark(body, m.text || "", stems);
+          li.append(head, body);
+          ul.append(li);
+        });
+        box.append(ul);
+      }
+      return box;
+    }
+
+    // ---- phone calls: a tap-to-call button under the reply (the phone's dialer opens through a tel: link) ----
+    const TEL_OK = /^\+[0-9]{8,15}$/;
+
+    function ctDial(phone) {
+      if (TEL_OK.test(phone || "")) window.location.href = "tel:" + phone;
+    }
+
+    function callLink(phone, label) {
+      const a = document.createElement("a");
+      a.className = "hbtn primary big";
+      a.href = TEL_OK.test(phone || "") ? "tel:" + phone : "#";
+      a.textContent = label;
+      return a;
+    }
+
+    function buildCallCard(a) {
+      const box = document.createElement("div");
+      box.className = "call-card";
+      if (a.type === "call") {
+        box.append(callLink(a.phone, "Qo'ng'iroq qilish"));
+        const info = document.createElement("small");
+        info.textContent = [a.name, a.alias, a.phone].filter(Boolean).join(" \u00B7 ");
+        box.append(info);
+      } else if (a.type === "call_pick") {
+        (a.options || []).forEach((o) => {
+          box.append(callLink(o.phone, "Qo'ng'iroq qilish: " + o.name + (o.alias ? " (" + o.alias + ")" : "") + " \u00B7 " + o.phone));
+        });
+      } else {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "hbtn primary big";
+        b.textContent = "Kontakt qo'shish" + (a.name ? ": " + a.name : "");
+        b.addEventListener("click", () => openContacts({ name: a.name }));
+        box.append(b);
+      }
+      return box;
+    }
+
+    function addBubble(role, text, action) {
+      if (el.empty) { el.empty.remove(); el.empty = null; }
+      const row = document.createElement("div");
+      row.className = "row " + role;
+      if (role === "err") {
+        row.textContent = text;
+      } else {
+        const bub = document.createElement("div");
+        bub.className = "bub cut";
+        bub.textContent = text;
+        if (action && action.type === "reminders" && action.items && action.items.length) {
+          bub.textContent = action.title || text;
+          const ol = document.createElement("ol");
+          ol.className = "rem-ol";
+          action.items.forEach((r) => {
+            const li = document.createElement("li");
+            li.textContent = r.text + (r.when ? " \u2014 " + r.when : "");
+            if (r.late) li.className = "late";
+            ol.append(li);
+          });
+          bub.append(ol);
+        }
+        if (action && action.type === "history_search") bub.append(buildHistoryCard(action));
+        if (action && (action.type === "call" || action.type === "call_pick" || action.type === "call_add")) bub.append(buildCallCard(action));
+        if (action && action.type === "macro" && action.urls) {
+          action.urls.forEach((u) => {
+            const a = document.createElement("a");
+            a.href = u; a.target = "_blank"; a.rel = "noopener";
+            let host = u;
+            try { host = new URL(u).hostname.replace(/^www\./, ""); } catch (_) {}
+            a.textContent = " " + host;
+            bub.append(a);
+          });
+        }
+        if (action && action.type === "open_url") {
+          const a = document.createElement("a");
+          a.href = action.url; a.target = "_blank"; a.rel = "noopener";
+          a.textContent = " Ochish";
+          bub.append(a);
+        }
+        if (role === "me") row.append(bub, avatar("i-user"));
+        else row.append(avatar("i-reactor"), bub);
+      }
+      el.log.append(row);
+      el.log.scrollTop = el.log.scrollHeight;
+      return row;
+    }
+
+    function showGreeting() {
+      el.log.replaceChildren();
+      el.empty = document.createElement("p");
+      el.empty.className = "empty";
+      el.empty.textContent = GREETING;
+      el.log.append(el.empty);
+    }
+
+    // ---- music player card ------------------------------------------------------------
+    const VIDEO_ID = /^[\w-]{11}$/;
+    let activeCard = null;
+
+    function fmtDuration(sec) {
+      if (!sec) return "";
+      return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+    }
+
+    function showThumb(card) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "thumb";
+      btn.setAttribute("aria-label", "Ijro etish");
+      btn.style.backgroundImage = "url(https://i.ytimg.com/vi/" + card.dataset.id + "/mqdefault.jpg)";
+      const play = document.createElement("span");
+      play.textContent = "\u25B6";
+      btn.append(play);
+      btn.addEventListener("click", () => mountPlayer(card));
+      card.querySelector(".slot").replaceChildren(btn);
+    }
+
+    function mountPlayer(card) {
+      stopMusic();
+      const frame = document.createElement("iframe");
+      frame.src = "https://www.youtube-nocookie.com/embed/" + card.dataset.id +
+        "?autoplay=1&playsinline=1&rel=0&enablejsapi=1";
+      frame.allow = "autoplay; encrypted-media; picture-in-picture";
+      frame.allowFullscreen = true;
+      frame.title = card.dataset.title;
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      card.querySelector(".slot").replaceChildren(frame);
+      activeCard = card;
+    }
+
+    function stopMusic() {
+      if (activeCard) { showThumb(activeCard); activeCard = null; }
+    }
+
+    function pauseMusic() {
+      const frame = document.querySelector(".player-card iframe");
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), "*");
+      }
+    }
+
+    function makePlayerCard(a) {
+      if (el.empty) { el.empty.remove(); el.empty = null; }
+      const row = document.createElement("div");
+      row.className = "row jarvis";
+      const card = document.createElement("div");
+      card.className = "player-card cut";
+      card.dataset.id = a.video_id;
+      card.dataset.title = a.title;
+      const slot = document.createElement("div");
+      slot.className = "slot";
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const title = document.createElement("strong");
+      title.textContent = a.title;
+      const sub = document.createElement("span");
+      sub.textContent = [a.channel, fmtDuration(a.duration)].filter(Boolean).join(" \u00B7 ");
+      const link = document.createElement("a");
+      link.href = "https://www.youtube.com/watch?v=" + a.video_id;
+      link.target = "_blank"; link.rel = "noopener";
+      link.textContent = "YouTube'da ochish";
+      meta.append(title, sub, link);
+      card.append(slot, meta);
+      showThumb(card);
+      row.append(avatar("i-reactor"), card);
+      el.log.append(row);
+      el.log.scrollTop = el.log.scrollHeight;
+      return card;
+    }
+
+    // ---- speaking ---------------------------------------------------------------------
+    let audioUnlocked = false;
+    let speechDone = null;
+
+    function unlockAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      el.player.src = SILENT;
+      el.player.play().catch(() => {});
+    }
+
+    function stopSpeaking() {
+      el.player.pause();
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      if (speechDone) speechDone();
+    }
+
+    // Resolves when J.A.R.V.I.S has finished talking (or could not talk at all).
+    function speak(data) {
+      if (!voiceOn()) { setState("idle"); return Promise.resolve(); }
+      return new Promise((resolve) => {
+        let finished = false;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          speechDone = null;
+          if (document.body.dataset.state === "speaking") setState("idle");
+          resolve();
+        };
+        speechDone = done;
+        const browserVoice = () => {
+          if (!("speechSynthesis" in window)) { done(); return; }
+          const u = new SpeechSynthesisUtterance(data.reply);
+          u.lang = SYNTH[data.lang] || "uz-UZ";
+          u.onend = done; u.onerror = done;
+          setState("speaking");
+          speechSynthesis.speak(u);
+        };
+        if (!data.audio_url) { browserVoice(); return; }
+        el.player.onended = done;
+        el.player.onerror = browserVoice;
+        el.player.src = data.audio_url;
+        setState("speaking");
+        el.player.play().catch(browserVoice);
+      });
+    }
+
+    // ---- sending commands ------------------------------------------------------------------
+    let busy = false;
+    const session = []; // short in-RAM context, only used while memory permission is off
+
+    async function sendCommand(text) {
+      text = text.trim();
+      if (!text || busy) return;
+      busy = true;
+      stopSpeaking();
+      pauseMusic();
+      addBubble("me", text);
+      setState("thinking");
+      try {
+        const data = await api("/api/command", {
+          method: "POST",
+          body: JSON.stringify({
+            text,
+            lang: el.lang.value,
+            memory: memoryOn(),
+            session: memoryOn() ? [] : session.slice(-6),
+            api_key: userKey(),
+          }),
+        });
+        addBubble("jarvis", data.reply, data.action);
+        session.push({ user: text, jarvis: data.reply });
+        if (session.length > 12) session.shift();
+
+        const action = data.action || {};
+        let card = null;
+        if (action.type === "open_url") {
+          const w = window.open(action.url, "_blank");
+          if (w) w.opener = null; // if blocked, the "Ochish" link in the bubble still works
+        } else if (action.type === "stop_music") {
+          stopMusic();
+        } else if (action.type === "play_music" && VIDEO_ID.test(action.video_id || "")) {
+          card = makePlayerCard(action);
+        } else if (action.type === "history_guide") {
+          makeGuideCard(action.source);
+        } else if (action.type === "open_history") {
+          openMemory(true);
+        } else if (action.type === "open_settings") {
+          openSettings(true);
+        } else if (action.type === "reminders" || action.type === "reminder_added") {
+          remLoad();
+        } else if (action.type === "call") {
+          ctDial(action.phone); // opens the phone app; the "Qo'ng'iroq qilish" button in the bubble is the fallback
+        } else if (action.type === "open_contacts") {
+          openContacts();
+        } else if (action.type === "macro") {
+          // browsers may block more than one pop-up per tap: the links in the bubble are the fallback
+          (action.urls || []).forEach((u) => { const w = window.open(u, "_blank"); if (w) w.opener = null; });
+          if (action.track && VIDEO_ID.test(action.track.video_id || "")) card = makePlayerCard(action.track);
+        }
+        busy = false;
+        await speak(data);
+        if (card && card.isConnected) mountPlayer(card); // start the song after J.A.R.V.I.S finishes talking
+      } catch (err) {
+        addBubble("err", "Xato: " + err.message + ". Server ishlayaptimi?");
+        setState("idle");
+      } finally {
+        busy = false;
+      }
+    }
+
+    function submitText() {
+      unlockAudio();
+      const text = el.input.value;
+      el.input.value = "";
+      sendCommand(text);
+    }
+
+    // ---- microphone ----------------------------------------------------------------------------
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null;
+    let listening = false;
+
+    function toggleMic() {
+      unlockAudio();
+      if (listening && rec) { rec.stop(); return; }
+      if (!SR) { setState("idle", "Bu brauzerda ovozli kiritish yo'q. Chrome yoki Edge'dan foydalaning."); return; }
+      if (!window.isSecureContext) {
+        setState("idle", "Mikrofon faqat HTTPS yoki localhost'da ishlaydi. Qo'llanmaga qarang.");
+        return;
+      }
+      stopSpeaking();
+      pauseMusic();
+      rec = new SR();
+      rec.lang = RECOG[el.lang.value] || "uz-UZ";
+      rec.interimResults = true;
+      rec.continuous = false;
+      let finalText = "";
+      rec.onstart = () => { listening = true; setState("listening"); };
+      rec.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const part = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalText += part; else interim += part;
+        }
+        el.input.value = finalText + interim;
+      };
+      rec.onerror = (event) => {
+        if (event.error === "not-allowed") setState("idle", "Mikrofonga ruxsat berilmadi.");
+        else if (event.error !== "no-speech" && event.error !== "aborted") setState("idle", "Mikrofon xatosi: " + event.error);
+      };
+      rec.onend = () => {
+        listening = false;
+        const text = (finalText || el.input.value).trim();
+        el.input.value = "";
+        if (text) sendCommand(text); else if (document.body.dataset.state === "listening") setState("idle");
+      };
+      try { rec.start(); } catch (_) { setState("idle"); }
+    }
+
+    // ---- memory panel ------------------------------------------------------------------------------
+    // ---- history files: guide, upload, chat card ------------------------------------------------------------
+    const GUIDE = [
+      { key: "telegram", title: "Telegram tarixini qayerdan olaman?", steps: [
+        "Kompyuterdagi Telegram Desktop'ni oching.",
+        "Settings → Advanced → Export Telegram data ni bosing.",
+        "Format sifatida \"Machine-readable JSON\" ni tanlang. Rasm va videolarni o'chirib qo'ying, shunda fayl kichik bo'ladi.",
+        "Export tugagach, papkadagi result.json faylini shu yerga yuklang.",
+      ] },
+      { key: "instagram", title: "Instagram tarixini qayerdan olaman?", steps: [
+        "Instagram → Settings and activity → Accounts Center → Your information and permissions → Download your information.",
+        "Instagram akkauntini tanlab, \"Some of your information\" yoki \"All available information\" ni belgilang.",
+        "Format: JSON, Date range: All time deb tanlab, so'rov yuboring.",
+        "Tayyor bo'lgach emailga havola keladi. ZIP faylni yuklab oling va o'sha ZIP'ning o'zini yuklang.",
+      ] },
+      { key: "youtube", title: "YouTube tarixini qayerdan olaman?", steps: [
+        "takeout.google.com saytiga kiring.",
+        "\"Deselect all\" ni bosing, so'ng faqat \"YouTube and YouTube Music\" ni belgilang.",
+        "\"All YouTube data included\" orqali faqat \"history\" ni qoldiring, formatni JSON qiling.",
+        "Export yarating, ZIP'ni yuklab oling va o'sha ZIP'ni yuklang (ichida watch-history va search-history bor).",
+      ] },
+    ];
+    const HIST_OK = /\.(json|html?|txt|csv|zip)$/i;
+    const HIST_ACCEPT = ".json,.html,.htm,.txt,.csv,.zip";
+    const HIST_SOURCES = [["auto", "Manba: avtomatik aniqlansin"], ["telegram", "Telegram"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["other", "Boshqa manba"]];
+
+    function buildGuide(open) {
+      const box = document.createElement("div");
+      box.className = "guide";
+      GUIDE.forEach((g) => {
+        const d = document.createElement("details");
+        if (g.key === open) d.open = true;
+        const s = document.createElement("summary");
+        s.textContent = g.title;
+        const ol = document.createElement("ol");
+        g.steps.forEach((t) => { const li = document.createElement("li"); li.textContent = t; ol.append(li); });
+        d.append(s, ol);
+        box.append(d);
+      });
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent = "Menyu nomlari ilova versiyasiga qarab biroz farq qilishi mumkin. Yuklangan fayllar faqat shu qurilmadagi J.A.R.V.I.S serveriga o'qish uchun yuboriladi.";
+      box.append(note);
+      return box;
+    }
+
+    function makeLog(container) {
+      return {
+        add(name, text) {
+          const row = document.createElement("div");
+          row.className = "up-row";
+          const b = document.createElement("b");
+          b.textContent = name;
+          const s = document.createElement("span");
+          s.textContent = text;
+          row.append(b, s);
+          container.append(row);
+          return { set(msg, cls) { s.textContent = msg; row.className = "up-row" + (cls ? " " + cls : ""); } };
+        },
+      };
+    }
+
+    async function ensureMemory() {
+      if (memoryOn()) return true;
+      if (!confirm("Tarixni o'rganish uchun xotira ruxsati kerak. Ruxsat berasizmi?")) return false;
+      await applyConsent("granted");
+      return true;
+    }
+
+    // Sends the files one by one; returns the server answers of the files that were understood.
+    async function uploadHistoryFiles(files, hint, log) {
+      const done = [];
+      for (const file of files) {
+        const line = log.add(file.name, "Yuklanmoqda...");
+        if (!HIST_OK.test(file.name)) { line.set("Bu format qo'llab-quvvatlanmaydi", "err"); continue; }
+        try {
+          const res = await fetch("/api/memory/upload?filename=" + encodeURIComponent(file.name) + "&source=" + encodeURIComponent(hint), {
+            method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file,
+          });
+          let data = {};
+          try { data = await res.json(); } catch (_) {}
+          if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : res.statusText);
+          const parts = data.files.map((f) => f.label + ": " + f.items + " ta yozuv" + (f.indexed ? " (qidiruv: " + f.indexed + ")" : "") + (f.topics.length ? " · " + f.topics.slice(0, 3).join(", ") : ""));
+          const extra = data.skipped && data.skipped.length ? " (" + data.skipped.length + " ta fayl o'tkazib yuborildi)" : "";
+          line.set("✓ " + parts.join("; ") + extra, "ok");
+          done.push(data);
+        } catch (err) {
+          line.set("Xato: " + err.message, "err");
+        }
+      }
+      return done;
+    }
+
+    async function handleDialogUpload(files) {
+      files = [...(files || [])];
+      if (!files.length || !(await ensureMemory())) return;
+      const box = $("histProgress");
+      box.replaceChildren();
+      const done = await uploadHistoryFiles(files, $("histSource").value, makeLog(box));
+      $("histFile").value = "";
+      if (done.length) await renderMemory().catch(() => {});
+    }
+
+    function makeGuideCard(platform) {
+      if (el.empty) { el.empty.remove(); el.empty = null; }
+      const row = document.createElement("div");
+      row.className = "row jarvis";
+      const bub = document.createElement("div");
+      bub.className = "bub cut guide-card";
+      const title = document.createElement("strong");
+      title.textContent = "Tarix faylini shu yerda yuklang";
+      const select = document.createElement("select");
+      select.className = "field";
+      select.setAttribute("aria-label", "Manba");
+      HIST_SOURCES.forEach(([value, label]) => { const o = document.createElement("option"); o.value = value; o.textContent = label; select.append(o); });
+      if (HIST_SOURCES.some(([v]) => v === platform)) select.value = platform;
+      const input = document.createElement("input");
+      input.type = "file"; input.multiple = true; input.accept = HIST_ACCEPT; input.hidden = true;
+      const pick = document.createElement("label");
+      pick.className = "hbtn primary";
+      pick.append(icon("i-upload", "i"), document.createTextNode(" Fayl tanlash"), input);
+      const progress = document.createElement("div");
+      progress.className = "up-list";
+      const actions = document.createElement("div");
+      actions.className = "hist-actions";
+      actions.append(pick);
+      bub.append(title, buildGuide(platform), select, actions, progress);
+      input.addEventListener("change", async () => {
+        const files = [...input.files];
+        input.value = "";
+        if (!files.length || !(await ensureMemory())) return;
+        unlockAudio();
+        const done = await uploadHistoryFiles(files, select.value, makeLog(progress));
+        if (done.length) sendCommand("tariximni o'rgan");
+      });
+      row.append(avatar("i-reactor"), bub);
+      el.log.append(row);
+      el.log.scrollTop = el.log.scrollHeight;
+    }
+
+    $("histFile").addEventListener("change", (e) => handleDialogUpload(e.target.files));
+    ["dragenter", "dragover"].forEach((ev) => $("histDrop").addEventListener(ev, (e) => { e.preventDefault(); $("histDrop").classList.add("over"); }));
+    ["dragleave", "drop"].forEach((ev) => $("histDrop").addEventListener(ev, (e) => { e.preventDefault(); $("histDrop").classList.remove("over"); }));
+    $("histDrop").addEventListener("drop", (e) => handleDialogUpload(e.dataTransfer && e.dataTransfer.files));
+    $("histLearn").addEventListener("click", () => { el.dlg.close(); unlockAudio(); sendCommand("tariximni o'rgan"); });
+    $("histGuide").append(buildGuide(""));
+
+    function fillList(ul, rows, emptyText) {
+      ul.replaceChildren();
+      if (!rows.length) {
+        const li = document.createElement("li");
+        li.className = "none";
+        li.textContent = emptyText;
+        ul.append(li);
+        return;
+      }
+      rows.forEach((row) => {
+        const li = document.createElement("li");
+        const box = document.createElement("div");
+        box.textContent = row.text;
+        if (row.sub) { const s = document.createElement("small"); s.textContent = row.sub; box.append(s); }
+        const del = document.createElement("button");
+        del.type = "button"; del.textContent = "\u00D7"; del.title = "O'chirish";
+        del.addEventListener("click", row.onDelete);
+        li.append(box, del);
+        ul.append(li);
+      });
+    }
+
+    function refreshMemoryUI() {
+      $("consentToggle").checked = memoryOn();
+      $("memSections").hidden = !memoryOn();
+      $("consentHint").textContent = memoryOn()
+        ? "Yoqilgan: suhbatlar, faktlar, eslatmalar va siz yuklagan fayllar saqlanadi."
+        : "O'chiq: JARVIS hech narsani saqlamaydi va avval saqlanganlardan foydalanmaydi.";
+    }
+
+    async function renderMemory() {
+      const m = await api("/api/memory");
+      cacheSet(m);
+      $("nameInput").value = m.profile.name || "";
+      const topics = $("topics");
+      topics.replaceChildren();
+      m.profile.favorite_topics.forEach((t) => {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = t;
+        topics.append(tag);
+      });
+      fillList($("facts"), m.profile.facts.map((f, i) => ({
+        text: f, onDelete: () => mutate("/api/memory/fact/" + i, "DELETE"),
+      })), "Hozircha faktlar yo'q. \"Eslab qol...\" deb ayting.");
+      fillList($("notes"), m.notes.map((n, i) => ({
+        text: n.text, sub: n.created.replace("T", " "), onDelete: () => mutate("/api/memory/note/" + i, "DELETE"),
+      })), "Eslatmalar yo'q.");
+      fillList($("sources"), (m.sources || []).map((s) => ({
+        text: s.label + " — " + s.filename,
+        sub: s.items + " ta yozuv" + (s.indexed ? " · qidiruvda: " + s.indexed : " · qidiruv uchun qayta yuklang") + (s.topics.length ? " · " + s.topics.slice(0, 4).join(", ") : ""),
+        onDelete: () => mutate("/api/memory/source/" + s.id, "DELETE"),
+      })), "Hali tarix fayli yuklanmagan.");
+      fillList($("kb"), m.knowledge_base.map((d, i) => ({
+        text: d.title, sub: d.chars + " belgi", onDelete: () => mutate("/api/memory/knowledge/" + i, "DELETE"),
+      })), "Hali hech narsa o'rgatilmagan.");
+      return m;
+    }
+
+    async function mutate(path, method, body) {
+      try {
+        await api(path, { method, body: body ? JSON.stringify(body) : undefined });
+        await renderMemory();
+      } catch (err) {
+        alert("Xato: " + err.message);
+      }
+    }
+
+    function addFrom(inputId, path, key) {
+      const input = $(inputId);
+      const value = input.value.trim();
+      if (!value) return;
+      input.value = "";
+      mutate(path, "POST", { [key]: value });
+    }
+
+    async function openMemory(focusHistory) {
+      refreshMemoryUI();
+      if (!el.dlg.open) el.dlg.showModal();
+      try { if (memoryOn()) await renderMemory(); } catch (err) { $("consentHint").textContent = "Server bilan aloqa yo'q: " + err.message; }
+      if (focusHistory && memoryOn()) $("histBox").scrollIntoView({ block: "start" });
+    }
+
+    async function applyConsent(value) {
+      consent = value;
+      store("jarvis-consent", value);
+      refreshMemoryUI();
+      if (value === "granted") {
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
+        el.status.textContent = "Xotira yoqildi. Endi sizni eslab qolaman.";
+        remLoad();
+        if (el.empty) await loadHistory();
+        if (el.dlg.open) renderMemory().catch(() => {});
+      } else {
+        await cacheClear();
+        el.status.textContent = "Xotira o'chiq. Hech narsa saqlanmaydi.";
+        remLoad();
+      }
+    }
+
+    $("consentYes").addEventListener("click", () => { el.consent.close(); applyConsent("granted"); });
+    $("consentNo").addEventListener("click", () => { el.consent.close(); applyConsent("denied"); });
+    el.consent.addEventListener("cancel", (e) => e.preventDefault()); // Esc must not skip the choice
+    $("consentToggle").addEventListener("change", (e) => {
+      applyConsent(e.target.checked ? "granted" : "denied").then(() => {
+        if (e.target.checked) renderMemory().catch(() => {});
+      });
+    });
+
+    $("nameSave").addEventListener("click", () => mutate("/api/memory/profile", "POST", { name: $("nameInput").value }));
+    $("topicAdd").addEventListener("click", async () => {
+      const value = $("topicInput").value.trim();
+      if (!value) return;
+      $("topicInput").value = "";
+      try {
+        const m = await api("/api/memory");
+        await mutate("/api/memory/profile", "POST", { favorite_topics: [...m.profile.favorite_topics, value] });
+      } catch (err) { alert("Xato: " + err.message); }
+    });
+    $("factAdd").addEventListener("click", () => addFrom("factInput", "/api/memory/fact", "text"));
+    $("noteAdd").addEventListener("click", () => addFrom("noteInput", "/api/memory/note", "text"));
+    $("kbAdd").addEventListener("click", async () => {
+      const files = [...$("kbFile").files];
+      const text = $("kbText").value.trim();
+      const title = $("kbTitle").value.trim();
+      if (!text && !files.length) return;
+      $("kbText").value = ""; $("kbTitle").value = ""; $("kbFile").value = "";
+      try {
+        if (text) await api("/api/memory/knowledge", { method: "POST", body: JSON.stringify({ title: title || "Matn", text }) });
+        for (const file of files) {
+          const content = (await file.text()).trim();
+          if (content) await api("/api/memory/knowledge", { method: "POST", body: JSON.stringify({ title: file.name, text: content }) });
+        }
+        await renderMemory();
+      } catch (err) {
+        alert("Xato: " + err.message + " (fayl juda katta bo'lishi mumkin: 300 000 belgigacha)");
+      }
+    });
+    $("histClear").addEventListener("click", async () => {
+      if (!confirm("Suhbat tarixi o'chiriladi (profil va eslatmalar qoladi). Davom etamizmi?")) return;
+      await mutate("/api/memory/history", "DELETE");
+      showGreeting();
+    });
+    $("wipeAll").addEventListener("click", async () => {
+      if (!confirm("Serverdagi BARCHA xotira (profil, eslatmalar, bilim bazasi, tarix) o'chiriladi. Bu telefon va noutbuk uchun ham amal qiladi. Davom etamizmi?")) return;
+      try {
+        await api("/api/memory", { method: "DELETE" });
+        await cacheClear();
+        await renderMemory();
+        showGreeting();
+      } catch (err) { alert("Xato: " + err.message); }
+    });
+
+    // ---- side menu: Home / Settings / Memory / Tools / About ---------------------------------
+    const TOOLS = [
+      ["Soat nechi?", "Soat nechi?"], ["Bugungi sana", "Bugun nechanchi sana?"],
+      ["Notepad", "notepad och"], ["Kalkulyator", "kalkulyator och"], ["Paint", "paint och"], ["Fayllar", "provodnik och"],
+      ["Telegram", "telegram och"], ["WhatsApp", "whatsapp och"], ["Instagram", "instagram och"],
+      ["GitHub", "github och"], ["YouTube", "youtube och"], ["Eslatmalarim", "eslatmalarim"], ["Bugungi rejalarim", "bugungi rejalarim nima?"],
+      ["Musiqa qo'y", "o'zbekcha qo'shiq qo'y"], ["Musiqani to'xtat", "musiqani to'xtat"],
+      ["Tarixni o'rgan", "tariximni o'rgan"], ["Kontaktlarim", "kontaktlarim"],
+      ["Mavzularim", "Oxirgi paytlarda qaysi mavzularda ko'p yozdim?"], ["Tarixdan xulosa", "Tariximdan xulosa chiqar"],
+    ];
+    const grid = $("toolsGrid");
+    TOOLS.forEach(([label, command]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.addEventListener("click", () => { unlockAudio(); $("toolsDlg").close(); sendCommand(command); });
+      grid.append(b);
+    });
+
+    function setNav(name) {
+      document.querySelectorAll(".nav-item").forEach((b) => {
+        if (b.dataset.nav === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      });
+    }
+
+    async function openAbout() {
+      $("aboutDlg").showModal();
+      const box = $("aboutStatus");
+      box.replaceChildren();
+      const add = (label, value) => {
+        const li = document.createElement("li");
+        li.textContent = label + ": " + value;
+        box.append(li);
+      };
+      try {
+        const h = await api("/api/health");
+        add("Server", "ishlayapti");
+        add("Gemini AI", userKey() ? "sizning shaxsiy kalitingiz" : h.gemini_configured ? "standart server kaliti" : "kalit yo'q (Settings yoki backend/.env)");
+        add("Musiqa (yt-dlp)", h.music_ready ? "tayyor" : "o'rnatilmagan (pip install yt-dlp)");
+        add("Telefondan ulanish", location.protocol + "//" + h.lan_ip + ":" + h.port);
+      } catch (err) {
+        add("Server", "aloqa yo'q (" + err.message + ")");
+      }
+      add("Xotira ruxsati", memoryOn() ? "yoqilgan" : consent === "denied" ? "o'chiq" : "tanlanmagan");
+      add("Ilova", isStandalone() ? "o'rnatilgan" : "brauzerda ochiq");
+    }
+
+    document.querySelectorAll(".nav-item").forEach((b) => {
+      b.addEventListener("click", () => {
+        const name = b.dataset.nav;
+        document.querySelectorAll("dialog[open]").forEach((d) => { if (d !== el.consent) d.close(); });
+        setNav(name);
+        if (name === "settings") { refreshKeyUI(); $("settingsDlg").showModal(); }
+        else if (name === "memory") openMemory();
+        else if (name === "tools") { macLoad(); $("toolsDlg").showModal(); }
+        else if (name === "install") openInstallPanel();
+        else if (name === "about") openAbout();
+      });
+    });
+    document.querySelectorAll("dialog").forEach((d) => d.addEventListener("close", () => setNav("home")));
+    document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+
+    // ---- settings -----------------------------------------------------------------------------------
+    // ---- personal Gemini API key (kept in this browser only) -------------------------------------------------
+    const KEY_STORE = "jarvis-gemini-key";
+    const KEY_FORMAT = /^[A-Za-z0-9_\-]{20,120}$/;
+    function userKey() { return (store(KEY_STORE) || "").trim(); }
+    function maskKey(k) { return k.length > 8 ? k.slice(0, 4) + "…" + k.slice(-4) : "••••"; }
+    function keyMessage(text, cls) {
+      const n = $("keyStatus");
+      n.textContent = text;
+      n.className = "keystatus" + (cls ? " " + cls : "");
+    }
+    function refreshKeyUI() {
+      const k = userKey();
+      $("geminiKey").value = "";
+      $("keyClear").disabled = !k;
+      keyMessage(k ? "Hozir sizning shaxsiy kalitingiz ishlatilmoqda: " + maskKey(k) : "Hozir standart (server) kaliti ishlatilmoqda.", k ? "ok" : "");
+    }
+    function openSettings(focusKey) {
+      document.querySelectorAll("dialog[open]").forEach((d) => { if (d !== el.consent) d.close(); });
+      refreshKeyUI();
+      $("settingsDlg").showModal();
+      setTimeout(() => {
+        setNav("settings");
+        if (focusKey) { $("geminiKey").focus(); $("geminiKey").scrollIntoView({ block: "center" }); }
+      }, 60);
+    }
+
+    async function saveKey() {
+      const value = $("geminiKey").value.trim();
+      if (!value) { keyMessage("Avval API kalitni kiriting.", "err"); return; }
+      if (!KEY_FORMAT.test(value)) {
+        keyMessage("Kalit noto'g'ri ko'rinadi. U odatda AIza... bilan boshlanadi va probel yoki qo'shimcha belgilarsiz yoziladi.", "err");
+        return;
+      }
+      $("keySave").disabled = true;
+      keyMessage("Tekshirilyapti...");
+      let status = "network";
+      try {
+        status = (await api("/api/gemini/check", { method: "POST", body: JSON.stringify({ api_key: value }) })).status;
+      } catch (_) { /* server unreachable: still save it */ }
+      $("keySave").disabled = false;
+      if (status === "invalid") { keyMessage("Bu kalit Google tomonidan qabul qilinmadi. Uni qayta tekshiring.", "err"); return; }
+      store(KEY_STORE, value);
+      refreshKeyUI();
+      const extra = status === "quota" ? " Diqqat: bu kalitning limiti hozir tugagan, keyinroq ishlaydi."
+        : status === "network" || status === "error" ? " (Tekshirib bo'lmadi, lekin saqlandi.)" : "";
+      keyMessage("Saqlandi. Endi sizning kalitingiz ishlatiladi: " + maskKey(value) + "." + extra, "ok");
+      checkHealth();
+    }
+
+    function clearKey() {
+      store(KEY_STORE, null);
+      refreshKeyUI();
+      keyMessage("Shaxsiy kalit o'chirildi. Endi standart (server) kaliti ishlatiladi.", "ok");
+      checkHealth();
+    }
+
+    $("keySave").addEventListener("click", saveKey);
+    $("keyClear").addEventListener("click", clearKey);
+    $("geminiKey").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveKey(); } });
+    $("keyShow").addEventListener("change", (e) => { $("geminiKey").type = e.target.checked ? "text" : "password"; });
+    refreshKeyUI();
+
+    el.lang.value = store("jarvis-lang") || "auto";
+    el.lang.addEventListener("change", () => store("jarvis-lang", el.lang.value));
+    $("voiceToggle").checked = voiceOn();
+    $("voiceToggle").addEventListener("change", (e) => {
+      store("jarvis-voice", e.target.checked ? "on" : "off");
+      if (!e.target.checked) stopSpeaking();
+    });
+
+    // ---- window buttons (minimize = compact mode, maximize = fullscreen, close = close window) -------
+    $("winMin").addEventListener("click", () => {
+      const compact = document.body.classList.toggle("compact");
+      $("winMin").title = compact ? "Gologrammani qaytarish" : "Ixchamlash";
+      brain.start();
+    });
+    $("winMax").addEventListener("click", () => {
+      try {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+        else el.status.textContent = "Bu qurilmada to'liq ekran qo'llab-quvvatlanmaydi.";
+      } catch (_) {}
+    });
+    $("winClose").addEventListener("click", () => {
+      window.close();
+      setTimeout(() => { el.status.textContent = "Oynani brauzer yoki tizim tugmasi orqali yoping."; }, 250);
+    });
+
+    // ---- installable app (PWA) ------------------------------------------------------------------------
+    let installEvent = null;
+    const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    function refreshInstallButton() {
+      el.install.hidden = isStandalone() || !(installEvent || isIOS || !window.isSecureContext);
+      refreshInstallPanel();
+    }
+
+    function explainInstall() {
+      const body = $("installBody");
+      body.replaceChildren();
+      const add = (tag, text) => { const n = document.createElement(tag); n.textContent = text; body.append(n); return n; };
+      if (isIOS) {
+        add("p", "iPhone yoki iPad'da ilovani Safari orqali o'rnatasiz:");
+        const ol = document.createElement("ol");
+        ol.className = "steps";
+        ["Safari'da shu sahifani oching (Chrome emas).",
+         "Pastdagi Ulashish tugmasini bosing (kvadratdan yuqoriga o'q).",
+         "\"Bosh ekranga qo'shish\" ni tanlang.",
+         "\"Qo'shish\" ni bosing. J.A.R.V.I.S bosh ekranda ilova sifatida paydo bo'ladi."]
+          .forEach((t) => { const li = document.createElement("li"); li.textContent = t; ol.append(li); });
+        body.append(ol);
+      } else if (!window.isSecureContext) {
+        add("p", "Brauzer ilovani faqat xavfsiz ulanishda (HTTPS yoki localhost) o'rnatishga ruxsat beradi. Siz hozir oddiy http orqali ulangansiz.");
+        add("p", "Noutbukda http://localhost:8000 manzilini oching. Telefonda esa qo'llanmadagi Chrome bayrog'ini yoqing yoki HTTPS sertifikat sozlang.");
+      } else {
+        add("p", "Brauzer menyusidan (\u22EE yoki Ulashish) \"Ilovani o'rnatish\" yoki \"Bosh ekranga qo'shish\" ni tanlang. Tugma bir necha soniyadan keyin avtomatik chiqishi ham mumkin.");
+      }
+      el.installDlg.showModal();
+    }
+
+    el.install.addEventListener("click", async () => {
+      if (!installEvent) { explainInstall(); return; }
+      installEvent.prompt();
+      try { await installEvent.userChoice; } catch (_) {}
+      installEvent = null; // the event can only be used once
+      refreshInstallButton();
+    });
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; refreshInstallButton(); });
+    window.addEventListener("appinstalled", () => {
+      installEvent = null;
+      refreshInstallButton();
+      el.status.textContent = "J.A.R.V.I.S o'rnatildi!";
+    });
+    window.matchMedia("(display-mode: standalone)").addEventListener("change", refreshInstallButton);
+
+    // ---- INSTALL panel: PWA install + project download -----------------------------------------------
+    function detectDevice() {
+      const ua = navigator.userAgent;
+      let browser = "other";
+      if (/edg\//i.test(ua)) browser = "edge";
+      else if (/opr\/|opera/i.test(ua)) browser = "opera";
+      else if (/firefox|fxios/i.test(ua)) browser = "firefox";
+      else if (/chrome|crios|chromium/i.test(ua)) browser = "chrome";
+      else if (/safari/i.test(ua)) browser = "safari";
+      const os = isIOS ? "ios" : /android/i.test(ua) ? "android" : /mac/i.test(navigator.platform || ua) ? "mac" : /win/i.test(ua) ? "windows" : "desktop";
+      return { os, browser };
+    }
+
+    const INSTALL_GUIDES = [
+      { key: "ios", title: "iPhone / iPad (Safari)", steps: [
+        "Shu sahifani Safari'da oching (Chrome yoki boshqa brauzerda emas).",
+        "Pastdagi Ulashish tugmasini bosing (kvadratdan yuqoriga o'q).",
+        "Ro'yxatni pastga suring va \"Bosh ekranga qo'shish\" ni tanlang.",
+        "\"Qo'shish\" ni bosing. J.A.R.V.I.S bosh ekranda ilova bo'lib paydo bo'ladi."] },
+      { key: "android", title: "Android (Chrome)", steps: [
+        "Shu sahifani Chrome'da oching.",
+        "Yuqori o'ngdagi uch nuqta (\u22EE) menyusini bosing.",
+        "\"Ilovani o'rnatish\" yoki \"Bosh ekranga qo'shish\" ni tanlang.",
+        "\"O'rnatish\" ni tasdiqlang. Ilova ro'yxatda va bosh ekranda paydo bo'ladi."] },
+      { key: "desktop", title: "Windows / Mac / Linux (Chrome, Edge)", steps: [
+        "Shu sahifani Chrome yoki Edge'da oching (manzil localhost yoki HTTPS bo'lsin).",
+        "Manzil satrining o'ng chetidagi o'rnatish belgisini (monitor yoki + belgisi) bosing.",
+        "Belgi ko'rinmasa: menyu (\u22EE) \u2192 \"Saqlash va ulashish\" \u2192 \"J.A.R.V.I.S ni ilova sifatida o'rnatish\".",
+        "\"O'rnatish\" ni bosing. Ilova alohida oynada ochiladi."] },
+      { key: "mac-safari", title: "Mac (Safari)", steps: [
+        "Safari'da shu sahifani oching (macOS Sonoma yoki yangisi kerak).",
+        "Yuqori menyudan Fayl \u2192 \"Dock'ga qo'shish\" ni tanlang.",
+        "\"Qo'shish\" ni bosing."] },
+      { key: "firefox", title: "Firefox", steps: [
+        "Kompyuterdagi Firefox ilovani o'rnatishni qo'llab-quvvatlamaydi: Chrome yoki Edge'dan foydalaning.",
+        "Android'dagi Firefox'da: menyu (\u22EE) \u2192 \"O'rnatish\" ni tanlang."] },
+    ];
+
+    function activeGuideKey() {
+      const { os, browser } = detectDevice();
+      if (os === "ios") return "ios";
+      if (browser === "firefox") return "firefox";
+      if (os === "android") return "android";
+      if (os === "mac" && browser === "safari") return "mac-safari";
+      return "desktop";
+    }
+
+    function buildInstallGuides() {
+      const box = $("instGuides");
+      if (box.dataset.ready) return;
+      box.dataset.ready = "1";
+      const mine = activeGuideKey();
+      INSTALL_GUIDES.forEach((g) => {
+        const d = document.createElement("details");
+        d.dataset.key = g.key;
+        const s = document.createElement("summary");
+        s.textContent = g.title + (g.key === mine ? "  \u2190 sizning qurilmangiz" : "");
+        const ol = document.createElement("ol");
+        ol.className = "steps";
+        g.steps.forEach((t) => { const li = document.createElement("li"); li.textContent = t; ol.append(li); });
+        d.append(s, ol);
+        if (g.key === mine) d.open = true;
+        box.append(d);
+      });
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent = "Eslatma: brauzerlar ilovani faqat HTTPS yoki localhost orqali o'rnatadi.";
+      box.append(note);
+    }
+
+    function setInstStatus(text, kind) {
+      const s = $("instStatus");
+      s.textContent = text;
+      s.className = "inst-status" + (kind ? " " + kind : "");
+    }
+
+    function refreshInstallPanel() {
+      const panel = $("installPanel");
+      if (!panel) return;
+      const btn = $("pwaInstallBtn");
+      if (isStandalone()) {
+        setInstStatus("J.A.R.V.I.S bu qurilmada ilova sifatida o'rnatilgan.", "ok");
+        btn.disabled = true;
+      } else if (installEvent) {
+        setInstStatus("Brauzer o'rnatishga tayyor. \"Ilovani hozir o'rnatish\" tugmasini bosing.", "ok");
+        btn.disabled = false;
+      } else if (!window.isSecureContext) {
+        setInstStatus("Siz oddiy http orqali ulangansiz: brauzer avtomatik o'rnatishni bermaydi. Noutbukda localhost'dan oching yoki HTTPS yoqing.", "warn");
+        btn.disabled = false;
+      } else if (isIOS) {
+        setInstStatus("iPhone/iPad'da o'rnatish qo'lda: pastdagi iOS ko'rsatmasiga qarang.", "");
+        btn.disabled = false;
+      } else {
+        setInstStatus("Avtomatik o'rnatish oynasi hozir mavjud emas. Pastdagi ko'rsatmadan foydalaning (tugma bir necha soniyadan keyin faollashishi mumkin).", "");
+        btn.disabled = false;
+      }
+    }
+
+    async function loadDownloadInfo() {
+      const info = $("dlInfo");
+      try {
+        const d = await api("/api/download/info");
+        const mb = d.bytes / (1024 * 1024);
+        info.textContent = d.files + " ta fayl, taxminan " + (mb < 0.1 ? "<0.1" : mb.toFixed(1)) + " MB (siqilmagan). Fayl nomi: " + d.zip_name + ".";
+      } catch (err) {
+        info.textContent = "Server bilan aloqa yo'q: yuklab olish hozir ishlamaydi (" + err.message + ").";
+      }
+    }
+
+    function openInstallPanel() {
+      buildInstallGuides();
+      refreshInstallPanel();
+      loadDownloadInfo();
+      $("installPanel").showModal();
+    }
+
+    $("pwaInstallBtn").addEventListener("click", async () => {
+      if (isStandalone()) { refreshInstallPanel(); return; }
+      if (installEvent) {
+        const ev = installEvent;
+        ev.prompt();
+        try {
+          const choice = await ev.userChoice;
+          setInstStatus(choice && choice.outcome === "accepted" ? "O'rnatish boshlandi..." : "O'rnatish bekor qilindi. Xohlasangiz qayta urinib ko'ring.", choice && choice.outcome === "accepted" ? "ok" : "");
+        } catch (_) { /* prompt dismissed */ }
+        installEvent = null; // the event can only be used once
+        refreshInstallButton();
+        return;
+      }
+      // no automatic prompt: show the guide for this device
+      const key = activeGuideKey();
+      document.querySelectorAll("#instGuides details").forEach((d) => { d.open = d.dataset.key === key; });
+      const open = document.querySelector("#instGuides details[open]");
+      if (open) open.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      setInstStatus("Bu qurilmada avtomatik oyna chiqmadi. Ko'rsatma ochildi: shu qadamlarni bajaring.", "warn");
+    });
+
+    $("dlZip").addEventListener("click", () => {
+      $("dlInfo").textContent = "ZIP tayyorlanmoqda, yuklab olish birozdan keyin boshlanadi...";
+      setTimeout(loadDownloadInfo, 4000);
+    });
+
+    // ---- reminders and daily plans -------------------------------------------------------------------
+    const REM = { items: [], skew: 0, showing: [], alerted: new Set() };
+    try { JSON.parse(store("jarvis-rem-alerted") || "[]").forEach((id) => REM.alerted.add(id)); } catch (_) {}
+    const remBox = $("remAlert");
+    const POP = "showPopover" in HTMLElement.prototype;
+    if (POP) { remBox.setAttribute("popover", "manual"); remBox.hidden = false; }
+
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const remIsLate = (r) => !r.done && !!r.due && Date.parse(r.due) <= Date.now() + REM.skew;
+
+    function remWhen(r) {
+      if (!r.due) return "";
+      const d = new Date(r.due);
+      if (isNaN(d)) return "";
+      return d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + (r.has_time ? " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) : "");
+    }
+
+    function remBeep() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC(), osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.frequency.value = 880; gain.gain.value = 0.08;
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.25);
+        setTimeout(() => ctx.close(), 500);
+      } catch (_) {}
+    }
+
+    function remSpeak(r) {
+      if (!voiceOn() || !("speechSynthesis" in window) || document.body.dataset.state !== "idle") return;
+      const u = new SpeechSynthesisUtterance(r.text);
+      u.lang = SYNTH[el.lang.value] || "uz-UZ";
+      speechSynthesis.speak(u);
+    }
+
+    function remAlertHide() {
+      if (POP) { try { remBox.hidePopover(); } catch (_) {} } else remBox.hidden = true;
+    }
+
+    function remRenderAlert() {
+      const rows = REM.showing.map((id) => REM.items.find((r) => r.id === id)).filter((r) => r && !r.done);
+      REM.showing = rows.map((r) => r.id);
+      if (!rows.length) { remAlertHide(); return; }
+      const wrap = document.createElement("div");
+      wrap.className = "rem-alert cut";
+      const head = document.createElement("strong");
+      head.textContent = "ESLATMA VAQTI KELDI";
+      const ul = document.createElement("ul");
+      rows.forEach((r) => {
+        const li = document.createElement("li");
+        const box = document.createElement("div");
+        box.textContent = r.text;
+        const when = remWhen(r);
+        if (when) { const s = document.createElement("small"); s.textContent = when; box.append(s); }
+        const ok = document.createElement("button");
+        ok.type = "button"; ok.className = "hbtn primary"; ok.textContent = "Bajarildi";
+        ok.addEventListener("click", () => remAct(r.id, "done"));
+        li.append(box, ok);
+        ul.append(li);
+      });
+      const close = document.createElement("button");
+      close.type = "button"; close.className = "hbtn"; close.textContent = "Yopish";
+      close.addEventListener("click", () => { REM.showing = []; remAlertHide(); });
+      wrap.append(head, ul, close);
+      remBox.replaceChildren(wrap);
+      if (POP) { try { if (!remBox.matches(":popover-open")) remBox.showPopover(); } catch (_) {} } else remBox.hidden = false;
+    }
+
+    function remCheck() {
+      const fresh = REM.items.filter((r) => remIsLate(r) && !REM.alerted.has(r.id));
+      if (fresh.length) {
+        fresh.forEach((r) => { REM.alerted.add(r.id); if (!REM.showing.includes(r.id)) REM.showing.push(r.id); });
+        store("jarvis-rem-alerted", JSON.stringify([...REM.alerted].slice(-300)));
+        remBeep();
+        remSpeak(fresh[0]);
+      }
+      remRenderAlert();
+    }
+
+    function remRow(r) {
+      const li = document.createElement("li");
+      if (remIsLate(r)) li.className = "late";
+      const box = document.createElement("div");
+      box.textContent = r.text;
+      const when = remWhen(r);
+      if (when) { const s = document.createElement("small"); s.textContent = when + (remIsLate(r) ? " \u00B7 vaqti o'tgan" : ""); box.append(s); }
+      const act = document.createElement("div");
+      act.className = "rem-act";
+      const mk = (label, title, fn) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = label; b.title = title;
+        b.addEventListener("click", fn);
+        return b;
+      };
+      act.append(
+        mk(r.done ? "\u21BA" : "\u2713", r.done ? "Qaytarish" : "Bajarildi", () => remAct(r.id, r.done ? "undo" : "done")),
+        mk("\u00D7", "O'chirish", () => remAct(r.id, "delete"))
+      );
+      li.append(box, act);
+      return li;
+    }
+
+    function remFill(ul, rows, emptyText) {
+      ul.replaceChildren();
+      if (!rows.length) {
+        const li = document.createElement("li");
+        li.className = "none"; li.textContent = emptyText;
+        ul.append(li);
+        return;
+      }
+      rows.forEach((r) => ul.append(remRow(r)));
+    }
+
+    function remRenderLists() {
+      remFill($("remActive"), REM.items.filter((r) => !r.done), "Faol eslatmalar yo'q.");
+      remFill($("remDone"), REM.items.filter((r) => r.done), "Bajarilganlar yo'q.");
+      $("remHint").textContent = memoryOn()
+        ? "Vaqti kelganda ogohlantirish chiqadi. Ovoz bilan ham qo'shish mumkin: \"ertaga soat 09:00 da darsni eslat\", \"bugungi rejalarim nima?\"."
+        : "Eslatmalar saqlanishi uchun Memory bo'limida xotira ruxsatini yoqing.";
+      $("remAdd").disabled = !memoryOn();
+    }
+
+    function remRender() {
+      const active = REM.items.filter((r) => !r.done);
+      const badge = $("remBadge");
+      badge.textContent = active.length > 99 ? "99+" : String(active.length);
+      badge.hidden = !active.length;
+      badge.classList.toggle("late", active.some(remIsLate));
+      $("remBtn").title = "Eslatmalar va rejalar (" + active.length + ")";
+      if ($("remDlg").open) remRenderLists();
+    }
+
+    function remApply(data) {
+      REM.items = data.reminders || [];
+      REM.skew = Date.parse(data.now) - Date.now() || 0; // server clock vs this device
+      remRender();
+      remCheck();
+    }
+
+    async function remLoad() {
+      if (!memoryOn()) { REM.items = []; remRender(); remRenderAlert(); return; }
+      try { remApply(await api("/api/reminders")); } catch (_) { /* server offline: keep what we have */ }
+    }
+
+    async function remAct(id, what) {
+      try {
+        const data = what === "delete"
+          ? await api("/api/reminders/" + id, { method: "DELETE" })
+          : await api("/api/reminders/" + id + "/done", { method: "POST", body: JSON.stringify({ done: what === "done" }) });
+        remApply(data);
+      } catch (err) { alert("Xato: " + err.message); }
+    }
+
+    $("remBtn").addEventListener("click", () => {
+      document.querySelectorAll("dialog[open]").forEach((d) => { if (d !== el.consent) d.close(); });
+      remRenderLists();
+      $("remDlg").showModal();
+      remLoad();
+    });
+    async function remAddFromForm() {
+      const text = $("remText").value.trim();
+      if (!text || !memoryOn()) return;
+      const when = $("remWhen").value;
+      $("remText").value = ""; $("remWhen").value = "";
+      try { remApply(await api("/api/reminders", { method: "POST", body: JSON.stringify({ text, due: when || null, has_time: !!when }) })); }
+      catch (err) { alert("Xato: " + err.message); }
+    }
+    $("remAdd").addEventListener("click", remAddFromForm);
+    $("remText").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); remAddFromForm(); } });
+    $("remClear").addEventListener("click", async () => {
+      try { remApply(await api("/api/reminders/clear-done", { method: "POST" })); } catch (err) { alert("Xato: " + err.message); }
+    });
+    setInterval(remCheck, 10000);
+    setInterval(() => { if (!document.hidden) remLoad(); }, 30000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) remLoad(); });
+
+    // ---- quick actions (macros) -----------------------------------------------------------------------
+    const MAC = { items: [], steps: [] };
+    const MAC_TYPES = { url: "Sayt", music: "Musiqa", app: "Ilova", say: "Gapirish" };
+    const MAC_PLACEHOLDER = { url: "https://github.com", music: "Musiqa nomi, masalan: lofi study music", say: "J.A.R.V.I.S aytadigan gap" };
+
+    function macLabel(step) {
+      const appName = step.type === "app" ? ($("macApp").querySelector("option[value=\"" + step.value + "\"]") || {}).textContent : "";
+      return MAC_TYPES[step.type] + ": " + (appName || step.value);
+    }
+
+    function macRender() {
+      const grid = $("macroGrid");
+      grid.replaceChildren();
+      if (!MAC.items.length) {
+        const p = document.createElement("p");
+        p.className = "none"; p.textContent = "Hozircha tezkor buyruqlar yo'q. Pastda yangisini qo'shing.";
+        grid.append(p);
+      }
+      MAC.items.forEach((m) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "macro"; b.textContent = m.name; b.title = m.steps.map(macLabel).join(" \u00B7 ");
+        b.addEventListener("click", () => { unlockAudio(); $("toolsDlg").close(); sendCommand(m.name); });
+        grid.append(b);
+      });
+      fillList($("macList"), MAC.items.map((m) => ({
+        text: m.name, sub: m.steps.map(macLabel).join(" \u00B7 "),
+        onDelete: async () => {
+          if (!confirm("\u00AB" + m.name + "\u00BB tezkor buyrug'i o'chirilsinmi?")) return;
+          try { MAC.items = (await api("/api/macros/" + m.id, { method: "DELETE" })).macros; macRender(); }
+          catch (err) { alert("Xato: " + err.message); }
+        },
+      })), "Tezkor buyruqlar yo'q.");
+      fillList($("macSteps"), MAC.steps.map((st, i) => ({
+        text: (i + 1) + ". " + macLabel(st), onDelete: () => { MAC.steps.splice(i, 1); macRender(); },
+      })), "Yangi buyruq qadamlari shu yerda chiqadi.");
+      const ok = memoryOn();
+      ["macName", "macType", "macVal", "macApp", "macStepAdd", "macSave"].forEach((id) => { $(id).disabled = !ok; });
+      $("macHint").textContent = ok
+        ? "Nom bering, qadamlarni birma-bir qo'shing va saqlang. Nomi bir xil bo'lsa, eski buyruq yangilanadi."
+        : "Yangi tezkor buyruq saqlash uchun Memory bo'limida xotira ruxsatini yoqing. Mavjudlarini ishga tushirish mumkin.";
+    }
+
+    async function macLoad() {
+      try { MAC.items = (await api("/api/macros")).macros || []; } catch (_) { /* server offline */ }
+      macRender();
+    }
+
+    function macSyncType() {
+      const t = $("macType").value;
+      $("macApp").hidden = t !== "app";
+      $("macVal").hidden = t === "app";
+      $("macVal").placeholder = MAC_PLACEHOLDER[t] || "";
+    }
+
+    $("macType").addEventListener("change", macSyncType);
+    $("macStepAdd").addEventListener("click", () => {
+      const t = $("macType").value;
+      const value = (t === "app" ? $("macApp").value : $("macVal").value).trim();
+      if (!value) return;
+      if (MAC.steps.length >= 10) { alert("Bir buyruqda 10 tagacha qadam bo'lishi mumkin."); return; }
+      MAC.steps.push({ type: t, value });
+      $("macVal").value = "";
+      macRender();
+    });
+    $("macVal").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("macStepAdd").click(); } });
+    $("macSave").addEventListener("click", async () => {
+      const name = $("macName").value.trim();
+      if (!name) { alert("Tezkor buyruqqa nom bering."); return; }
+      if (!MAC.steps.length) { alert("Kamida bitta qadam qo'shing."); return; }
+      try {
+        MAC.items = (await api("/api/macros", { method: "POST", body: JSON.stringify({ name, steps: MAC.steps }) })).macros;
+        MAC.steps = []; $("macName").value = "";
+        macRender();
+      } catch (err) { alert("Xato: " + err.message); }
+    });
+    macSyncType();
+
+    // ---- contacts (call by name, nickname or number) ---------------------------------------------------------
+    const CT = { items: [] };
+
+    function ctRender() {
+      const ul = $("ctList");
+      ul.replaceChildren();
+      if (!CT.items.length) {
+        const li = document.createElement("li");
+        li.className = "none";
+        li.textContent = "Hozircha kontaktlar yo'q.";
+        ul.append(li);
+      }
+      CT.items.forEach((c) => {
+        const li = document.createElement("li");
+        const box = document.createElement("div");
+        box.textContent = c.name;
+        const sub = document.createElement("small");
+        sub.textContent = [c.alias, c.phone].filter(Boolean).join(" \u00B7 ");
+        box.append(sub);
+        const act = document.createElement("div");
+        act.className = "ct-act";
+        act.append(callLink(c.phone, "Qo'ng'iroq"));
+        const del = document.createElement("button");
+        del.type = "button"; del.textContent = "\u00D7"; del.title = "O'chirish";
+        del.addEventListener("click", async () => {
+          if (!confirm("\u00AB" + c.name + "\u00BB kontakti o'chirilsinmi?")) return;
+          try { CT.items = (await api("/api/contacts/" + c.id, { method: "DELETE" })).contacts; ctRender(); }
+          catch (err) { alert("Xato: " + err.message); }
+        });
+        act.append(del);
+        li.append(box, act);
+        ul.append(li);
+      });
+      const ok = memoryOn();
+      ["ctName", "ctAlias", "ctPhone", "ctSave"].forEach((id) => { $(id).disabled = !ok; });
+      $("ctHint").textContent = ok
+        ? "Ism va raqam majburiy. Laqab yoki rol ixtiyoriy: bir nechta bo'lsa, vergul bilan yozing (do'stim, Alisher aka). Raqam +998 bilan yoki 90 123 45 67 ko'rinishida bo'lishi mumkin."
+        : "Yangi kontakt saqlash uchun Memory bo'limida xotira ruxsatini yoqing. Saqlanganlarga qo'ng'iroq qilish mumkin.";
+    }
+
+    async function ctLoad() {
+      try { CT.items = (await api("/api/contacts")).contacts || []; } catch (_) { /* server offline */ }
+      ctRender();
+    }
+
+    function openContacts(prefill) {
+      if ($("toolsDlg").open) $("toolsDlg").close();
+      if (!$("contactsDlg").open) $("contactsDlg").showModal();
+      ctLoad();
+      if (prefill && prefill.name) { $("ctName").value = prefill.name; $("ctPhone").focus(); }
+    }
+
+    $("ctOpen").addEventListener("click", () => openContacts());
+    $("ctSave").addEventListener("click", async () => {
+      const name = $("ctName").value.trim(), alias = $("ctAlias").value.trim(), phone = $("ctPhone").value.trim();
+      if (!name) { alert("Kontaktga ism bering."); return; }
+      if (!phone) { alert("Telefon raqamini kiriting (masalan: +998901234567)."); return; }
+      try {
+        CT.items = (await api("/api/contacts", { method: "POST", body: JSON.stringify({ name, alias, phone }) })).contacts;
+        ["ctName", "ctAlias", "ctPhone"].forEach((id) => { $(id).value = ""; });
+        ctRender();
+      } catch (err) { alert("Xato: " + err.message); }
+    });
+    $("ctPhone").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("ctSave").click(); } });
+
+    // ---- startup --------------------------------------------------------------------------------------------
+    function renderHistory(history) {
+      const turns = history.slice(-20);
+      if (!turns.length) { showGreeting(); return; }
+      el.log.replaceChildren();
+      el.empty = null;
+      turns.forEach((turn) => {
+        if (turn.user) addBubble("me", turn.user);
+        if (turn.jarvis) addBubble("jarvis", turn.jarvis);
+      });
+    }
+
+    async function loadHistory() {
+      if (!memoryOn()) return;
+      try {
+        const m = await api("/api/memory");
+        cacheSet(m);
+        renderHistory(m.history);
+      } catch (_) {
+        const cached = await cacheGet(); // server unreachable: show the offline copy
+        if (cached) renderHistory(cached.history);
+      }
+    }
+
+    async function checkHealth() {
+      let cls = "off", label = "OFFLINE", tip = "Server bilan aloqa yo'q";
+      try {
+        const h = await api("/api/health");
+        if (h.gemini_configured || userKey()) { cls = "on"; label = "ONLINE"; tip = userKey() ? "Server tayyor, shaxsiy Gemini kaliti ishlatiladi" : "Server va AI tayyor"; }
+        else { cls = "warn"; label = "NO AI KEY"; tip = "Server ishlayapti, Gemini kaliti yo'q. Settings'da o'z kalitingizni kiriting"; }
+      } catch (_) { /* keep offline */ }
+      el.dot.className = "dot " + cls;
+      el.online.className = "online " + (cls === "on" ? "" : cls);
+      el.onlineText.textContent = label;
+      el.online.title = tip;
+    }
+
+    el.orb = $("orb");
+    el.orb.addEventListener("click", toggleMic);
+    el.mic.addEventListener("click", toggleMic);
+    el.send.addEventListener("click", submitText);
+    el.input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submitText(); } });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || busy) return;
+      checkHealth();
+      // pick up what the other device did, but never wipe a playing song
+      if (memoryOn() && !document.querySelector(".player-card")) loadHistory();
+    });
+    window.addEventListener("online", checkHealth);
+    window.addEventListener("offline", checkHealth);
+
+    refreshInstallButton();
+    refreshMemoryUI();
+    checkHealth();
+    if (consent === "granted") loadHistory();
+    remLoad();
+    macLoad();
+    if (!consent) el.consent.showModal();
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>

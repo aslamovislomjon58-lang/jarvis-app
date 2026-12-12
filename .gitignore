@@ -1,0 +1,9 @@
+﻿.env
+backend/.env
+jarvis_memory.json
+backend/jarvis_memory.json
+__pycache__/
+**/__pycache__/
+*.pyc
+
+jarvis.zip
