@@ -2179,7 +2179,9 @@ function loadRemCache() {
       remCheck();
     }
 
-    async function remLoad() {
+    window.addEventListener("beforeunload", () => { try { if (window.REM && Array.isArray(REM.items)) saveRemCache(REM.items); } catch (_) {} });
+setInterval(() => { try { if (window.REM && Array.isArray(REM.items) && REM.items.length) saveRemCache(REM.items); } catch (_) {} }, 2000);
+async function remLoad() {
       if (!memoryOn()) { REM.items = []; remRender(); remRenderAlert(); return; }
       try { const cached = loadRemCache(); if (cached && cached.length) remApply(cached); const r = await api("https://jarvis-app-7mc2.onrender.com/api/reminders"); if (r && Array.isArray(r.reminders) && r.reminders.length) { saveRemCache(r.reminders); remApply(r.reminders); } } catch (_) { /* server offline: keep what we have */ }
     }
