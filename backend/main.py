@@ -1309,7 +1309,7 @@ class AIResult:
 def clean_api_key(raw: str | None) -> str:
     """Returns the key if it looks like a Google API key, otherwise an empty string."""
     key = (raw or "").strip()
-    return key if re.fullmatch(r"[A-Za-z0-9_\-]{20,120}", key) else ""
+    return key if re.fullmatch(r"[A-Za-z0-9_.-]{15,120}", key) else ""
 
 
 def check_gemini_key(raw: str) -> str:
