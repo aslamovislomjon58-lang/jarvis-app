@@ -2166,7 +2166,14 @@ function applyJarvisVoice(utt, langTag) {
     }
 
     function remApply(data) {
-      REM.items = data.reminders || [];
+      const REM_CACHE_KEY = "jarvis_reminders_cache_v1";
+function saveRemCache(items) {
+  try { localStorage.setItem(REM_CACHE_KEY, JSON.stringify(items || [])); } catch (_) {}
+}
+function loadRemCache() {
+  try { const raw = localStorage.getItem(REM_CACHE_KEY); return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
+}
+      REM.items = (data.reminders && data.reminders.length) ? data.reminders : (loadRemCache() || []); saveRemCache(REM.items);
       REM.skew = Date.parse(data.now) - Date.now() || 0; // server clock vs this device
       remRender();
       remCheck();
@@ -2174,7 +2181,7 @@ function applyJarvisVoice(utt, langTag) {
 
     async function remLoad() {
       if (!memoryOn()) { REM.items = []; remRender(); remRenderAlert(); return; }
-      try { remApply(await api("https://jarvis-app-7mc2.onrender.com/api/reminders")); } catch (_) { /* server offline: keep what we have */ }
+      try { const cached = loadRemCache(); if (cached && cached.length) remApply(cached); const r = await api("https://jarvis-app-7mc2.onrender.com/api/reminders"); if (r && Array.isArray(r.reminders) && r.reminders.length) { saveRemCache(r.reminders); remApply(r.reminders); } } catch (_) { /* server offline: keep what we have */ }
     }
 
     async function remAct(id, what) {
