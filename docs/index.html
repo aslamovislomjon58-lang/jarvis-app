@@ -364,6 +364,8 @@
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
+
+<style>svg.i, .nav-item svg, .hbtn svg, button svg.i { width: 18px; height: 18px; min-width: 18px; min-height: 18px; stroke: currentColor; fill: none; display: inline-block; flex-shrink: 0; }</style>
 </head>
 <body data-state="idle">
   <!-- icon sprite -->
@@ -1232,10 +1234,36 @@
           resolve();
         };
         speechDone = done;
-        const browserVoice = () => {
+        function pickFemaleVoice(langTag) {
+  const voices = ("speechSynthesis" in window) ? speechSynthesis.getVoices() : [];
+  if (!voices || !voices.length) return null;
+  const base = String(langTag || "uz").toLowerCase().split("-")[0];
+  const femaleHints = ["female", "woman", "girl", "zira", "aria", "jenny", "samantha", "victoria", "svetlana", "irina", "elena", "yelda", "emel", "ayse", "ayşe", "turk", "madison", "sonia", "natasha", "google"];
+  const byLang = voices.filter(v => String(v.lang || "").toLowerCase().startsWith(base));
+  const pool = byLang.length ? byLang : voices;
+  const scored = pool.map(v => {
+    const hay = ((v.name || "") + " " + (v.lang || "")).toLowerCase();
+    let s = 0;
+    if (String(v.lang || "").toLowerCase() === String(langTag || "").toLowerCase()) s += 5;
+    if (String(v.lang || "").toLowerCase().startsWith(base)) s += 4;
+    femaleHints.forEach((h, idx) => { if (hay.includes(h)) s += (10 - Math.min(idx, 9)); });
+    if (hay.includes("male") || hay.includes("david") || hay.includes("mark") || hay.includes("guy")) s -= 8;
+    return { v, s };
+  }).sort((a, b) => b.s - a.s);
+  return scored[0] ? scored[0].v : pool[0];
+}
+function applyJarvisVoice(utt, langTag) {
+  const targetLang = langTag || "uz-UZ";
+  utt.lang = targetLang;
+  utt.pitch = 1.12;
+  utt.rate = 0.96;
+  const chosen = pickFemaleVoice(targetLang);
+  if (chosen) utt.voice = chosen;
+}
+    const browserVoice = () => {
           if (!("speechSynthesis" in window)) { done(); return; }
           const u = new SpeechSynthesisUtterance(data.reply);
-          u.lang = SYNTH[data.lang] || "uz-UZ";
+          applyJarvisVoice(u, SYNTH[data.lang] || "uz-UZ");
           u.onend = done; u.onerror = done;
           setState("speaking");
           speechSynthesis.speak(u);
@@ -2036,7 +2064,7 @@
     function remSpeak(r) {
       if (!voiceOn() || !("speechSynthesis" in window) || document.body.dataset.state !== "idle") return;
       const u = new SpeechSynthesisUtterance(r.text);
-      u.lang = SYNTH[el.lang.value] || "uz-UZ";
+      applyJarvisVoice(u, SYNTH[el.lang.value] || "uz-UZ");
       speechSynthesis.speak(u);
     }
 
