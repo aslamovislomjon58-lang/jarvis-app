@@ -1727,7 +1727,7 @@
     // ---- settings -----------------------------------------------------------------------------------
     // ---- personal Gemini API key (kept in this browser only) -------------------------------------------------
     const KEY_STORE = "jarvis-gemini-key";
-    const KEY_FORMAT = /^[A-Za-z0-9_\-]{20,120}$/;
+    const KEY_FORMAT = /^(AIza|AQ\.)[A-Za-z0-9_.-]{15,}$/;
     function userKey() { return (store(KEY_STORE) || "").trim(); }
     function maskKey(k) { return k.length > 8 ? k.slice(0, 4) + "…" + k.slice(-4) : "••••"; }
     function keyMessage(text, cls) {
@@ -1755,7 +1755,7 @@
       const value = $("geminiKey").value.trim();
       if (!value) { keyMessage("Avval API kalitni kiriting.", "err"); return; }
       if (!KEY_FORMAT.test(value)) {
-        keyMessage("Kalit noto'g'ri ko'rinadi. U odatda AIza... bilan boshlanadi va probel yoki qo'shimcha belgilarsiz yoziladi.", "err");
+        keyMessage("Kalit noto'g'ri ko'rinadi. U odatda AIza... yoki AQ... bilan boshlanadi va probel yoki qo'shimcha belgilarsiz yoziladi.", "err");
         return;
       }
       $("keySave").disabled = true;
