@@ -67,7 +67,7 @@ async function sendText(text) {
   safeStopRecognition();
 
   try {
-    const res = await fetch("/api/command", {
+    const res = await fetch("https://jarvis-app-7mc2.onrender.com/api/command", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: clean, lang: langSelect ? langSelect.value : "auto" }),
