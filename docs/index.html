@@ -512,8 +512,8 @@
       <h3>2. Loyiha paketini yuklab olish</h3>
       <p id="dlInfo" class="none">Paket ma'lumoti yuklanmoqda...</p>
       <div class="inst-actions">
-        <a id="dlZip" class="hbtn primary big" href="/api/download/project-zip" download="jarvis-app.zip"><svg class="i"><use href="#i-install"/></svg><span>INSTALL: loyihani yuklab olish (ZIP)</span></a>
-        <a id="dlReadme" class="hbtn big" href="/api/download/readme" download="README.txt"><svg class="i"><use href="#i-install"/></svg><span>README.txt</span></a>
+        <a id="dlZip" class="hbtn primary big" href="https://jarvis-app-7mc2.onrender.com/api/download/project-zip" download="jarvis-app.zip"><svg class="i"><use href="#i-install"/></svg><span>INSTALL: loyihani yuklab olish (ZIP)</span></a>
+        <a id="dlReadme" class="hbtn big" href="https://jarvis-app-7mc2.onrender.com/api/download/readme" download="README.txt"><svg class="i"><use href="#i-install"/></svg><span>README.txt</span></a>
       </div>
       <p class="none">ZIP ichida kod, frontend fayllari, logotip, README va .env.example bor. Maxfiy fayllar (.env, jarvis_memory.json, API kalitlar, loglar, kesh, virtual muhit) ZIP'ga kirmaydi.</p>
     </div>
@@ -761,7 +761,7 @@
     }
 
     async function api(path, options = {}) {
-      const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
+      const res = await fetch(path.startsWith('http') ? path : 'https://jarvis-app-7mc2.onrender.com' + path, { headers: { "Content-Type": "application/json" }, ...options });
       if (!res.ok) {
         let detail = res.statusText;
         try { detail = (await res.json()).detail || detail; } catch (_) {}
@@ -1262,7 +1262,7 @@
       addBubble("me", text);
       setState("thinking");
       try {
-        const data = await api("/api/command", {
+        const data = await api("https://jarvis-app-7mc2.onrender.com/api/command", {
           method: "POST",
           body: JSON.stringify({
             text,
@@ -1438,7 +1438,7 @@
         const line = log.add(file.name, "Yuklanmoqda...");
         if (!HIST_OK.test(file.name)) { line.set("Bu format qo'llab-quvvatlanmaydi", "err"); continue; }
         try {
-          const res = await fetch("/api/memory/upload?filename=" + encodeURIComponent(file.name) + "&source=" + encodeURIComponent(hint), {
+          const res = await fetch("https://jarvis-app-7mc2.onrender.com/api/memory/upload?filename=" + encodeURIComponent(file.name) + "&source=" + encodeURIComponent(hint), {
             method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file,
           });
           let data = {};
@@ -1540,7 +1540,7 @@
     }
 
     async function renderMemory() {
-      const m = await api("/api/memory");
+      const m = await api("https://jarvis-app-7mc2.onrender.com/api/memory");
       cacheSet(m);
       $("nameInput").value = m.profile.name || "";
       const topics = $("topics");
@@ -1552,18 +1552,18 @@
         topics.append(tag);
       });
       fillList($("facts"), m.profile.facts.map((f, i) => ({
-        text: f, onDelete: () => mutate("/api/memory/fact/" + i, "DELETE"),
+        text: f, onDelete: () => mutate("https://jarvis-app-7mc2.onrender.com/api/memory/fact/" + i, "DELETE"),
       })), "Hozircha faktlar yo'q. \"Eslab qol...\" deb ayting.");
       fillList($("notes"), m.notes.map((n, i) => ({
-        text: n.text, sub: n.created.replace("T", " "), onDelete: () => mutate("/api/memory/note/" + i, "DELETE"),
+        text: n.text, sub: n.created.replace("T", " "), onDelete: () => mutate("https://jarvis-app-7mc2.onrender.com/api/memory/note/" + i, "DELETE"),
       })), "Eslatmalar yo'q.");
       fillList($("sources"), (m.sources || []).map((s) => ({
         text: s.label + " — " + s.filename,
         sub: s.items + " ta yozuv" + (s.indexed ? " · qidiruvda: " + s.indexed : " · qidiruv uchun qayta yuklang") + (s.topics.length ? " · " + s.topics.slice(0, 4).join(", ") : ""),
-        onDelete: () => mutate("/api/memory/source/" + s.id, "DELETE"),
+        onDelete: () => mutate("https://jarvis-app-7mc2.onrender.com/api/memory/source/" + s.id, "DELETE"),
       })), "Hali tarix fayli yuklanmagan.");
       fillList($("kb"), m.knowledge_base.map((d, i) => ({
-        text: d.title, sub: d.chars + " belgi", onDelete: () => mutate("/api/memory/knowledge/" + i, "DELETE"),
+        text: d.title, sub: d.chars + " belgi", onDelete: () => mutate("https://jarvis-app-7mc2.onrender.com/api/memory/knowledge/" + i, "DELETE"),
       })), "Hali hech narsa o'rgatilmagan.");
       return m;
     }
@@ -1618,18 +1618,18 @@
       });
     });
 
-    $("nameSave").addEventListener("click", () => mutate("/api/memory/profile", "POST", { name: $("nameInput").value }));
+    $("nameSave").addEventListener("click", () => mutate("https://jarvis-app-7mc2.onrender.com/api/memory/profile", "POST", { name: $("nameInput").value }));
     $("topicAdd").addEventListener("click", async () => {
       const value = $("topicInput").value.trim();
       if (!value) return;
       $("topicInput").value = "";
       try {
-        const m = await api("/api/memory");
-        await mutate("/api/memory/profile", "POST", { favorite_topics: [...m.profile.favorite_topics, value] });
+        const m = await api("https://jarvis-app-7mc2.onrender.com/api/memory");
+        await mutate("https://jarvis-app-7mc2.onrender.com/api/memory/profile", "POST", { favorite_topics: [...m.profile.favorite_topics, value] });
       } catch (err) { alert("Xato: " + err.message); }
     });
-    $("factAdd").addEventListener("click", () => addFrom("factInput", "/api/memory/fact", "text"));
-    $("noteAdd").addEventListener("click", () => addFrom("noteInput", "/api/memory/note", "text"));
+    $("factAdd").addEventListener("click", () => addFrom("factInput", "https://jarvis-app-7mc2.onrender.com/api/memory/fact", "text"));
+    $("noteAdd").addEventListener("click", () => addFrom("noteInput", "https://jarvis-app-7mc2.onrender.com/api/memory/note", "text"));
     $("kbAdd").addEventListener("click", async () => {
       const files = [...$("kbFile").files];
       const text = $("kbText").value.trim();
@@ -1637,10 +1637,10 @@
       if (!text && !files.length) return;
       $("kbText").value = ""; $("kbTitle").value = ""; $("kbFile").value = "";
       try {
-        if (text) await api("/api/memory/knowledge", { method: "POST", body: JSON.stringify({ title: title || "Matn", text }) });
+        if (text) await api("https://jarvis-app-7mc2.onrender.com/api/memory/knowledge", { method: "POST", body: JSON.stringify({ title: title || "Matn", text }) });
         for (const file of files) {
           const content = (await file.text()).trim();
-          if (content) await api("/api/memory/knowledge", { method: "POST", body: JSON.stringify({ title: file.name, text: content }) });
+          if (content) await api("https://jarvis-app-7mc2.onrender.com/api/memory/knowledge", { method: "POST", body: JSON.stringify({ title: file.name, text: content }) });
         }
         await renderMemory();
       } catch (err) {
@@ -1649,13 +1649,13 @@
     });
     $("histClear").addEventListener("click", async () => {
       if (!confirm("Suhbat tarixi o'chiriladi (profil va eslatmalar qoladi). Davom etamizmi?")) return;
-      await mutate("/api/memory/history", "DELETE");
+      await mutate("https://jarvis-app-7mc2.onrender.com/api/memory/history", "DELETE");
       showGreeting();
     });
     $("wipeAll").addEventListener("click", async () => {
       if (!confirm("Serverdagi BARCHA xotira (profil, eslatmalar, bilim bazasi, tarix) o'chiriladi. Bu telefon va noutbuk uchun ham amal qiladi. Davom etamizmi?")) return;
       try {
-        await api("/api/memory", { method: "DELETE" });
+        await api("https://jarvis-app-7mc2.onrender.com/api/memory", { method: "DELETE" });
         await cacheClear();
         await renderMemory();
         showGreeting();
@@ -1697,7 +1697,7 @@
         box.append(li);
       };
       try {
-        const h = await api("/api/health");
+        const h = await api("https://jarvis-app-7mc2.onrender.com/api/health");
         add("Server", "ishlayapti");
         add("Gemini AI", userKey() ? "sizning shaxsiy kalitingiz" : h.gemini_configured ? "standart server kaliti" : "kalit yo'q (Settings yoki backend/.env)");
         add("Musiqa (yt-dlp)", h.music_ready ? "tayyor" : "o'rnatilmagan (pip install yt-dlp)");
@@ -1762,7 +1762,7 @@
       keyMessage("Tekshirilyapti...");
       let status = "network";
       try {
-        status = (await api("/api/gemini/check", { method: "POST", body: JSON.stringify({ api_key: value }) })).status;
+        status = (await api("https://jarvis-app-7mc2.onrender.com/api/gemini/check", { method: "POST", body: JSON.stringify({ api_key: value }) })).status;
       } catch (_) { /* server unreachable: still save it */ }
       $("keySave").disabled = false;
       if (status === "invalid") { keyMessage("Bu kalit Google tomonidan qabul qilinmadi. Uni qayta tekshiring.", "err"); return; }
@@ -1963,7 +1963,7 @@
     async function loadDownloadInfo() {
       const info = $("dlInfo");
       try {
-        const d = await api("/api/download/info");
+        const d = await api("https://jarvis-app-7mc2.onrender.com/api/download/info");
         const mb = d.bytes / (1024 * 1024);
         info.textContent = d.files + " ta fayl, taxminan " + (mb < 0.1 ? "<0.1" : mb.toFixed(1)) + " MB (siqilmagan). Fayl nomi: " + d.zip_name + ".";
       } catch (err) {
@@ -2146,14 +2146,14 @@
 
     async function remLoad() {
       if (!memoryOn()) { REM.items = []; remRender(); remRenderAlert(); return; }
-      try { remApply(await api("/api/reminders")); } catch (_) { /* server offline: keep what we have */ }
+      try { remApply(await api("https://jarvis-app-7mc2.onrender.com/api/reminders")); } catch (_) { /* server offline: keep what we have */ }
     }
 
     async function remAct(id, what) {
       try {
         const data = what === "delete"
-          ? await api("/api/reminders/" + id, { method: "DELETE" })
-          : await api("/api/reminders/" + id + "/done", { method: "POST", body: JSON.stringify({ done: what === "done" }) });
+          ? await api("https://jarvis-app-7mc2.onrender.com/api/reminders/" + id, { method: "DELETE" })
+          : await api("https://jarvis-app-7mc2.onrender.com/api/reminders/" + id + "/done", { method: "POST", body: JSON.stringify({ done: what === "done" }) });
         remApply(data);
       } catch (err) { alert("Xato: " + err.message); }
     }
@@ -2169,13 +2169,13 @@
       if (!text || !memoryOn()) return;
       const when = $("remWhen").value;
       $("remText").value = ""; $("remWhen").value = "";
-      try { remApply(await api("/api/reminders", { method: "POST", body: JSON.stringify({ text, due: when || null, has_time: !!when }) })); }
+      try { remApply(await api("https://jarvis-app-7mc2.onrender.com/api/reminders", { method: "POST", body: JSON.stringify({ text, due: when || null, has_time: !!when }) })); }
       catch (err) { alert("Xato: " + err.message); }
     }
     $("remAdd").addEventListener("click", remAddFromForm);
     $("remText").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); remAddFromForm(); } });
     $("remClear").addEventListener("click", async () => {
-      try { remApply(await api("/api/reminders/clear-done", { method: "POST" })); } catch (err) { alert("Xato: " + err.message); }
+      try { remApply(await api("https://jarvis-app-7mc2.onrender.com/api/reminders/clear-done", { method: "POST" })); } catch (err) { alert("Xato: " + err.message); }
     });
     setInterval(remCheck, 10000);
     setInterval(() => { if (!document.hidden) remLoad(); }, 30000);
@@ -2209,7 +2209,7 @@
         text: m.name, sub: m.steps.map(macLabel).join(" \u00B7 "),
         onDelete: async () => {
           if (!confirm("\u00AB" + m.name + "\u00BB tezkor buyrug'i o'chirilsinmi?")) return;
-          try { MAC.items = (await api("/api/macros/" + m.id, { method: "DELETE" })).macros; macRender(); }
+          try { MAC.items = (await api("https://jarvis-app-7mc2.onrender.com/api/macros/" + m.id, { method: "DELETE" })).macros; macRender(); }
           catch (err) { alert("Xato: " + err.message); }
         },
       })), "Tezkor buyruqlar yo'q.");
@@ -2224,7 +2224,7 @@
     }
 
     async function macLoad() {
-      try { MAC.items = (await api("/api/macros")).macros || []; } catch (_) { /* server offline */ }
+      try { MAC.items = (await api("https://jarvis-app-7mc2.onrender.com/api/macros")).macros || []; } catch (_) { /* server offline */ }
       macRender();
     }
 
@@ -2251,7 +2251,7 @@
       if (!name) { alert("Tezkor buyruqqa nom bering."); return; }
       if (!MAC.steps.length) { alert("Kamida bitta qadam qo'shing."); return; }
       try {
-        MAC.items = (await api("/api/macros", { method: "POST", body: JSON.stringify({ name, steps: MAC.steps }) })).macros;
+        MAC.items = (await api("https://jarvis-app-7mc2.onrender.com/api/macros", { method: "POST", body: JSON.stringify({ name, steps: MAC.steps }) })).macros;
         MAC.steps = []; $("macName").value = "";
         macRender();
       } catch (err) { alert("Xato: " + err.message); }
@@ -2284,7 +2284,7 @@
         del.type = "button"; del.textContent = "\u00D7"; del.title = "O'chirish";
         del.addEventListener("click", async () => {
           if (!confirm("\u00AB" + c.name + "\u00BB kontakti o'chirilsinmi?")) return;
-          try { CT.items = (await api("/api/contacts/" + c.id, { method: "DELETE" })).contacts; ctRender(); }
+          try { CT.items = (await api("https://jarvis-app-7mc2.onrender.com/api/contacts/" + c.id, { method: "DELETE" })).contacts; ctRender(); }
           catch (err) { alert("Xato: " + err.message); }
         });
         act.append(del);
@@ -2299,7 +2299,7 @@
     }
 
     async function ctLoad() {
-      try { CT.items = (await api("/api/contacts")).contacts || []; } catch (_) { /* server offline */ }
+      try { CT.items = (await api("https://jarvis-app-7mc2.onrender.com/api/contacts")).contacts || []; } catch (_) { /* server offline */ }
       ctRender();
     }
 
@@ -2316,7 +2316,7 @@
       if (!name) { alert("Kontaktga ism bering."); return; }
       if (!phone) { alert("Telefon raqamini kiriting (masalan: +998901234567)."); return; }
       try {
-        CT.items = (await api("/api/contacts", { method: "POST", body: JSON.stringify({ name, alias, phone }) })).contacts;
+        CT.items = (await api("https://jarvis-app-7mc2.onrender.com/api/contacts", { method: "POST", body: JSON.stringify({ name, alias, phone }) })).contacts;
         ["ctName", "ctAlias", "ctPhone"].forEach((id) => { $(id).value = ""; });
         ctRender();
       } catch (err) { alert("Xato: " + err.message); }
@@ -2338,7 +2338,7 @@
     async function loadHistory() {
       if (!memoryOn()) return;
       try {
-        const m = await api("/api/memory");
+        const m = await api("https://jarvis-app-7mc2.onrender.com/api/memory");
         cacheSet(m);
         renderHistory(m.history);
       } catch (_) {
@@ -2350,7 +2350,7 @@
     async function checkHealth() {
       let cls = "off", label = "OFFLINE", tip = "Server bilan aloqa yo'q";
       try {
-        const h = await api("/api/health");
+        const h = await api("https://jarvis-app-7mc2.onrender.com/api/health");
         if (h.gemini_configured || userKey()) { cls = "on"; label = "ONLINE"; tip = userKey() ? "Server tayyor, shaxsiy Gemini kaliti ishlatiladi" : "Server va AI tayyor"; }
         else { cls = "warn"; label = "NO AI KEY"; tip = "Server ishlayapti, Gemini kaliti yo'q. Settings'da o'z kalitingizni kiriting"; }
       } catch (_) { /* keep offline */ }
