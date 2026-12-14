@@ -4322,12 +4322,6 @@ async def apple_touch_icon():
 
 
 # Must be mounted last so it never shadows the /api routes above.
-app.mount("/", StaticFiles(directory=str(FRONTEND_DIR)), name="frontend")
-
-
-# --------------------------------------------------------------------------- #
-# Entry point:  python main.py
-# --------------------------------------------------------------------------- #
 @app.get("/api/briefing")
 def get_briefing(city: str = "Samarkand", battery: str = ""):
     tz = datetime.timezone(datetime.timedelta(hours=5))
@@ -4386,6 +4380,12 @@ def get_briefing(city: str = "Samarkand", battery: str = ""):
     }
 
 
+app.mount("/", StaticFiles(directory=str(FRONTEND_DIR)), name="frontend")
+
+
+# --------------------------------------------------------------------------- #
+# Entry point:  python main.py
+# --------------------------------------------------------------------------- #
 if __name__ == "__main__":
     import uvicorn
 
