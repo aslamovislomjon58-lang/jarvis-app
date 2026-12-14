@@ -572,7 +572,7 @@
       <h3>Kontaktlar (telefon qilish)</h3>
       <p class="none">Ism, laqab ("do'stim", "onam") va raqamni saqlang, keyin ayting: "Do'stimga telefon qil".</p>
       <button id="ctOpen" class="hbtn primary" type="button">Kontaktlar oynasini ochish</button>
-<button id="briefingBtn" class="hbtn" type="button">Briefing</button>
+<button id="briefingBtn" class="hbtn" type="button" onclick="event.stopPropagation(); if (typeof runStarkBriefing === 'function') { runStarkBriefing().catch(function(e){ alert(e.message || e); }); } else { alert('runStarkBriefing topilmadi'); }">Briefing</button>
       <h3>Tezkor buyruqlar</h3>
       <p class="none">Bir bosish bilan yoki nomini aytib ishga tushiring (masalan: "ish rejimi").</p>
       <div id="macroGrid" class="tools"></div>
