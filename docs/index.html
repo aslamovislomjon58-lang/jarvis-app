@@ -2426,37 +2426,37 @@ async function remLoad() {
 <script>
 (function() {
 async function runStarkBriefing() {
+const baseUrl = (window.BACKEND_URL || window.API_BASE_URL || "https://jarvis-app-7mc2.onrender.com").replace(/\/+$/, "");
 let batteryVal = "";
 try {
-  if (navigator.getBattery) {
-    const bat = await navigator.getBattery();
-    if (bat && typeof bat.level === "number") {
-      batteryVal = String(Math.round(bat.level * 100));
-    }
-  }
+if (navigator.getBattery) {
+  const b = await navigator.getBattery();
+  batteryVal = Math.round(b.level * 100);
+}
 } catch (e) {}
 
-const baseUrl = window.JARVIS_API_BASE || window.API_BASE || "";
 const qs = new URLSearchParams({ city: "Samarkand" });
-if (batteryVal) qs.set("battery", batteryVal);
+if (batteryVal !== "") qs.set("battery", String(batteryVal));
 
-const url = ${baseUrl}/api/briefing?;
-const res = await fetch(url);
+const res = await fetch(`${baseUrl}/api/briefing?${qs.toString()}`);
 const data = await res.json();
-const msg = data.speech_text || ${data.timestamp || ""} - ;
+if (!res.ok || !data || data.ok === false) {
+throw new Error((data && data.detail) || `HTTP ${res.status}`);
+}
 
+const msg = data.speech_text || `${data.timestamp || ""} | ${data.weather || ""} | ${data.memory || ""}`;
 if (typeof window.appendMessage === "function") {
-  window.appendMessage("assistant", msg);
+window.appendMessage("assistant", msg);
 } else {
-  alert(msg);
+alert(msg);
 }
 
 if (typeof window.speakText === "function") {
-  window.speakText(msg);
+window.speakText(msg);
 } else if ("speechSynthesis" in window) {
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(msg);
-  window.speechSynthesis.speak(utter);
+window.speechSynthesis.cancel();
+const utter = new SpeechSynthesisUtterance(msg);
+window.speechSynthesis.speak(utter);
 }
 }
 
@@ -2465,12 +2465,11 @@ const btn = document.getElementById("briefingBtn");
 if (btn) {
 btn.disabled = false;
 btn.style.pointerEvents = "auto";
-btn.addEventListener("click", function() {
-  if (typeof runStarkBriefing === "function") {
-    runStarkBriefing().catch(function(err) {
-      alert("Briefing xatosi: " + (err && err.message ? err.message : err));
-    });
-  }
+btn.addEventListener("click", function(ev) {
+  ev.preventDefault();
+  runStarkBriefing().catch(function(err) {
+    alert("Briefing xatosi: " + (err && err.message ? err.message : err));
+  });
 });
 }
 });
