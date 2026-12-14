@@ -4328,25 +4328,6 @@ app.mount("/", StaticFiles(directory=str(FRONTEND_DIR)), name="frontend")
 # --------------------------------------------------------------------------- #
 # Entry point:  python main.py
 # --------------------------------------------------------------------------- #
-if __name__ == "__main__":
-    import uvicorn
-
-    cert = os.getenv("JARVIS_SSL_CERT", "").strip()
-    key = os.getenv("JARVIS_SSL_KEY", "").strip()
-    use_ssl = bool(cert and key)
-    scheme = "https" if use_ssl else "http"
-    print("\nJARVIS is starting.")
-    print(f"  Laptop : {scheme}://localhost:{PORT}")
-    print(f"  Phone  : {scheme}://{get_lan_ip()}:{PORT}   (same Wi-Fi)\n")
-    uvicorn.run(
-        app,
-        host=HOST,
-        port=PORT,
-        ssl_certfile=cert if use_ssl else None,
-        ssl_keyfile=key if use_ssl else None,
-    )
-
-
 @app.get("/api/briefing")
 def get_briefing(city: str = "Samarkand", battery: str = ""):
     tz = datetime.timezone(datetime.timedelta(hours=5))
@@ -4403,3 +4384,24 @@ def get_briefing(city: str = "Samarkand", battery: str = ""):
         "battery": battery.strip() or None,
         "speech_text": speech_text,
     }
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    cert = os.getenv("JARVIS_SSL_CERT", "").strip()
+    key = os.getenv("JARVIS_SSL_KEY", "").strip()
+    use_ssl = bool(cert and key)
+    scheme = "https" if use_ssl else "http"
+    print("\nJARVIS is starting.")
+    print(f"  Laptop : {scheme}://localhost:{PORT}")
+    print(f"  Phone  : {scheme}://{get_lan_ip()}:{PORT}   (same Wi-Fi)\n")
+    uvicorn.run(
+        app,
+        host=HOST,
+        port=PORT,
+        ssl_certfile=cert if use_ssl else None,
+        ssl_keyfile=key if use_ssl else None,
+    )
+
+
