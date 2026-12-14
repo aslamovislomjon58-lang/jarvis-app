@@ -572,6 +572,7 @@
       <h3>Kontaktlar (telefon qilish)</h3>
       <p class="none">Ism, laqab ("do'stim", "onam") va raqamni saqlang, keyin ayting: "Do'stimga telefon qil".</p>
       <button id="ctOpen" class="hbtn primary" type="button">Kontaktlar oynasini ochish</button>
+<button id="briefingBtn" class="hbtn" type="button">Briefing</button>
       <h3>Tezkor buyruqlar</h3>
       <p class="none">Bir bosish bilan yoki nomini aytib ishga tushiring (masalan: "ish rejimi").</p>
       <div id="macroGrid" class="tools"></div>
@@ -2422,5 +2423,54 @@ async function remLoad() {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
   </script>
+<script>
+(function() {
+async function runStarkBriefing() {
+let batteryVal = "";
+try {
+  if (navigator.getBattery) {
+    const bat = await navigator.getBattery();
+    if (bat && typeof bat.level === "number") {
+      batteryVal = String(Math.round(bat.level * 100));
+    }
+  }
+} catch (e) {}
+
+const baseUrl = window.JARVIS_API_BASE || window.API_BASE || "";
+const qs = new URLSearchParams({ city: "Samarkand" });
+if (batteryVal) qs.set("battery", batteryVal);
+
+const url = ${baseUrl}/api/briefing?;
+const res = await fetch(url);
+const data = await res.json();
+const msg = data.speech_text || ${data.timestamp || ""} - ;
+
+if (typeof window.appendMessage === "function") {
+  window.appendMessage("assistant", msg);
+} else {
+  alert(msg);
+}
+
+if (typeof window.speakText === "function") {
+  window.speakText(msg);
+} else if ("speechSynthesis" in window) {
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(msg);
+  window.speechSynthesis.speak(utter);
+}
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+const btn = document.getElementById("briefingBtn");
+if (btn) {
+  btn.addEventListener("click", function() {
+    runStarkBriefing().catch(function(err) {
+      alert("Briefing xatosi: " + (err && err.message ? err.message : err));
+    });
+  });
+}
+});
+})();
+</script>
 </body>
 </html>

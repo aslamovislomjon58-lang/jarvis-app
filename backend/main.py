@@ -4345,3 +4345,60 @@ if __name__ == "__main__":
         ssl_certfile=cert if use_ssl else None,
         ssl_keyfile=key if use_ssl else None,
     )
+
+@app.get("/api/briefing")
+def get_briefing(city: str = "Samarkand", battery: str = ""):
+tz = datetime.timezone(datetime.timedelta(hours=5))
+now_dt = datetime.datetime.now(tz)
+date_str = now_dt.strftime("%Y-%m-%d %H:%M")
+
+weather_text = "Ob-havo ma'lumoti vaqtincha mavjud emas."
+try:
+    q_city = urllib.parse.quote(city)
+    geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={q_city}&count=1&language=en&format=json"
+    with urllib.request.urlopen(geo_url, timeout=6) as resp:
+        geo_data = json.loads(resp.read().decode("utf-8"))
+    results = geo_data.get("results") or []
+    if results:
+        lat = results[0]["latitude"]
+        lon = results[0]["longitude"]
+        w_url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,wind_speed_10m&timezone=Asia%2FTashkent"
+        with urllib.request.urlopen(w_url, timeout=6) as wresp:
+            w_data = json.loads(wresp.read().decode("utf-8"))
+        cur = w_data.get("current") or {}
+        temp = cur.get("temperature_2m")
+        wind = cur.get("wind_speed_10m")
+        if temp is not None:
+            weather_text = f"{city}da harorat {temp} daraja Selsiy, shamol {wind} km/soat."
+except Exception:
+    pass
+
+memory_text = "Saqlangan eslatma yoki yozuv topilmadi."
+mem_path = Path("jarvis_memory.json")
+if not mem_path.exists():
+    mem_path = Path("backend/jarvis_memory.json")
+if mem_path.exists():
+    try:
+        raw_mem = json.loads(mem_path.read_text(encoding="utf-8"))
+        if isinstance(raw_mem, dict) and raw_mem:
+            keys_preview = ", ".join(list(raw_mem.keys())[:4])
+            memory_text = f"Xotirada bo'limlar mavjud: {keys_preview}."
+        elif isinstance(raw_mem, list) and raw_mem:
+            memory_text = f"Xotirada {len(raw_mem)} ta yozuv bor."
+    except Exception:
+        pass
+
+bat_text = ""
+if battery.strip():
+    bat_text = f" Qurilma quvvati {battery.strip()} foiz."
+
+speech_text = f"Assalomu alaykum. Vaqt: {date_str}. {weather_text} {memory_text}{bat_text}"
+return {
+    "ok": True,
+    "timestamp": date_str,
+    "city": city,
+    "weather": weather_text,
+    "memory": memory_text,
+    "battery": battery.strip() or None,
+    "speech_text": speech_text,
+}
