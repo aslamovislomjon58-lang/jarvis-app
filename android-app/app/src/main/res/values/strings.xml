@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">JarvisAssistant</string>
     <string name="accessibility_label">J.A.R.V.I.S Assistant</string>
+    <string name="accessibility_description">Allows J.A.R.V.I.S to read screen elements and perform approved actions.</string>
 </resources>
