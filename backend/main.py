@@ -43,6 +43,8 @@ from fastapi.staticfiles import StaticFiles
 from langdetect import DetectorFactory, LangDetectException, detect
 from pydantic import BaseModel, Field
 
+import device_agent  # telefonni boshqarish: reja -> ruxsat -> ijro (device_agent.py)
+
 # --------------------------------------------------------------------------- #
 # Configuration
 # --------------------------------------------------------------------------- #
@@ -3504,8 +3506,22 @@ def call_command(clean: str, lower: str, lang: str) -> "Result | None":
     return Result(T("call_unknown", lang, x=guess), {"type": "call_add", "name": guess}, remember=False)
 
 
+# Telefonni boshqarish moduliga main.py yordamchilarini ulaymiz (aylana import bo'lmasligi uchun).
+device_agent.init(
+    list_contacts=MEMORY.list_contacts,
+    find_contacts=find_contacts,
+    clean_phone=clean_phone,
+    fmt_phone=fmt_phone,
+    clean_api_key=clean_api_key,
+    gemini_post=gemini_post,
+    models=GEMINI_MODELS,
+    norm=norm,
+)
+
+
 def run_command(
-    text: str, lang: str, use_memory: bool = True, session: list[dict] | None = None, api_key: str = ""
+    text: str, lang: str, use_memory: bool = True, session: list[dict] | None = None, api_key: str = "",
+    device: bool = False,
 ) -> Result:
     clean = norm(text).strip()
     lower = clean.lower()
@@ -3522,7 +3538,15 @@ def run_command(
     if rem is not None:
         return rem
 
-    # 0b. Phone calls by contact name, nickname/role or number
+    # 0b. Phone control (call / SMS / Telegram / WhatsApp / open or install app): ONLY A PLAN is made here.
+    # Nothing runs until the user taps "Tasdiqlash" and /api/device/execute returns a signed schema.
+    dev = device_agent.plan_action(clean, lang, device_capable=device, api_key=api_key)
+    if dev is not None:
+        if dev["status"] == "plan":
+            return Result(dev["spoken"], {"type": "device_plan", "plan": dev["plan"]})
+        return Result(dev["spoken"], remember=False)
+
+    # 0c. Phone calls by contact name, nickname/role or number (only the "several matches / unknown contact" cases reach here)
     call = call_command(clean, lower, lang)
     if call is not None:
         return call
@@ -3731,6 +3755,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(device_agent.router)  # /api/device/plan, /api/device/execute, /api/device/status
 
 
 class SessionTurn(BaseModel):
@@ -3744,6 +3769,7 @@ class CommandRequest(BaseModel):
     memory: bool = True  # False = the user has not allowed JARVIS to store anything
     session: list[SessionTurn] = Field(default_factory=list, max_length=8)
     api_key: str = Field(default="", max_length=300)  # the user's personal Gemini key (optional, never stored)
+    device: bool = False  # True = the page runs inside the J.A.R.V.I.S Android app (phone control available)
 
 
 class KeyCheckIn(BaseModel):
@@ -3803,7 +3829,7 @@ async def handle_command(req: CommandRequest):
         raise HTTPException(status_code=400, detail="Empty command")
     lang = detect_lang(text, req.lang)
     session = [turn.model_dump() for turn in req.session]
-    result = await asyncio.to_thread(run_command, text, lang, req.memory, session, req.api_key)
+    result = await asyncio.to_thread(run_command, text, lang, req.memory, session, req.api_key, req.device)
     reply = tidy_reply(result.reply) or "..."
     if result.remember and req.memory:
         await asyncio.to_thread(MEMORY.add_history, norm(text), reply, lang)
