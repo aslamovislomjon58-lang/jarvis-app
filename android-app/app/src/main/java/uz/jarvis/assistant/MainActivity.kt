@@ -283,6 +283,7 @@ class MainActivity : AppCompatActivity(), ActionExecutor.Listener {
     // ---- menyu, sozlamalar, banner ----------------------------------------------------------------
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menu.add(0, 4, 3, "Briefing")
         menu.add(0, 1, 0, "Sozlamalar (maxfiy kalit)")
         menu.add(0, 2, 1, "Accessibility sozlamalari")
         menu.add(0, 3, 2, "Ilova ma'lumotlari")
@@ -290,6 +291,10 @@ class MainActivity : AppCompatActivity(), ActionExecutor.Listener {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.title?.toString()?.contains("Briefing", ignoreCase = true) == true) {
+            triggerStarkBriefing("Samarkand")
+            return true
+        }
         when (item.itemId) {
             1 -> showSecretDialog()
             2 -> openAccessibilitySettings()
