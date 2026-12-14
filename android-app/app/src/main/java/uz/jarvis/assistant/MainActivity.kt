@@ -356,4 +356,92 @@ class MainActivity : AppCompatActivity(), ActionExecutor.Listener {
     private companion object {
         val ACCESSIBILITY_STEPS = setOf("find_click", "input_text", "press", "scroll")
     }
+private var briefingTts: android.speech.tts.TextToSpeech? = null
+private var briefingTtsReady: Boolean = false
+
+private fun ensureBriefingTts() {
+    if (briefingTts != null) return
+    briefingTts = android.speech.tts.TextToSpeech(
+        this,
+        android.speech.tts.TextToSpeech.OnInitListener { status ->
+            briefingTtsReady = (status == android.speech.tts.TextToSpeech.SUCCESS)
+        }
+    )
+}
+
+private fun speakBriefingText(text: String) {
+    if (text.isBlank()) return
+    ensureBriefingTts()
+    if (briefingTtsReady) {
+        briefingTts?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "stark_briefing")
+    }
+}
+
+private fun getBatteryPercent(): Int {
+    return try {
+        val bm = getSystemService(android.content.Context.BATTERY_SERVICE) as android.os.BatteryManager
+        bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+    } catch (_: Exception) {
+        -1
+    }
+}
+
+fun fetchStarkBriefing(
+    city: String = "Samarkand",
+    onResult: (String) -> Unit,
+    onError: (String) -> Unit
+) {
+    Thread {
+        try {
+            val bat = getBatteryPercent()
+            val encodedCity = java.net.URLEncoder.encode(city, "UTF-8")
+            val urlStr = if (bat >= 0) {
+                "https://jarvis-app-7mc2.onrender.com/api/briefing?city=$encodedCity&battery=$bat"
+            } else {
+                "https://jarvis-app-7mc2.onrender.com/api/briefing?city=$encodedCity"
+            }
+            val conn = (java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 15000
+            }
+            val status = conn.responseCode
+            val body = (if (status in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            conn.disconnect()
+
+            val json = org.json.JSONObject(body)
+            if (status !in 200..299 || json.optBoolean("ok", true) == false) {
+                val errMsg = json.optString("detail", "HTTP $status")
+                runOnUiThread { onError(errMsg) }
+                return@Thread
+            }
+
+            val speech = json.optString("speech_text", "").ifBlank {
+                listOf(
+                    json.optString("timestamp", ""),
+                    json.optString("weather", ""),
+                    json.optString("memory", "")
+                ).filter { it.isNotBlank() }.joinToString(" | ")
+            }
+            runOnUiThread { onResult(speech) }
+        } catch (e: Exception) {
+            runOnUiThread { onError(e.message ?: "Briefing xatosi") }
+        }
+    }.start()
+}
+
+fun triggerStarkBriefing(city: String = "Samarkand") {
+    showBanner("Briefing yuklanmoqda...", null)
+    fetchStarkBriefing(
+        city = city,
+        onResult = { speech ->
+            showBanner(speech, null)
+            speakBriefingText(speech)
+        },
+        onError = { err ->
+            showBanner("Briefing xatosi: $err", null)
+        }
+    )
+}
 }
