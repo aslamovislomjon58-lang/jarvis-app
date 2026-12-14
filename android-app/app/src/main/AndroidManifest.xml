@@ -19,6 +19,30 @@
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
+        <!-- "Telefon miyasi": SMS va qo'ng'iroq ilovalarini aniqlash uchun -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+        <!-- Faqat shu ilovalarni nom bo'yicha ko'rish (QUERY_ALL_PACKAGES kerak emas) -->
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.telegram.messenger.web" />
+        <package android:name="org.telegram.plus" />
+        <package android:name="org.thunderdog.challegram" />
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.instagram.lite" />
+        <package android:name="com.google.android.apps.messaging" />
+        <package android:name="com.samsung.android.messaging" />
+        <package android:name="com.android.mms" />
+        <package android:name="com.google.android.dialer" />
+        <package android:name="com.samsung.android.dialer" />
+        <package android:name="com.android.dialer" />
     </queries>
 
     <application
@@ -38,6 +62,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- "Telefon miyasi": ruxsatlar va o'rnatilgan ilovalar holati ekrani (faqat shu ilovaning ichidan ochiladi) -->
+        <activity
+            android:name=".PhoneBrainActivity"
+            android:exported="false"
+            android:label="Telefon miyasi" />
 
         <!-- Tizim bog'laydi, BIND_ACCESSIBILITY_SERVICE ruxsati bilan himoyalangan.
              Xizmatni boshqa ilovalar chaqira olmaydi: u faqat ActionExecutor ichida ishlatiladi. -->

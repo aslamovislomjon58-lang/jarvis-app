@@ -287,6 +287,7 @@ class MainActivity : AppCompatActivity(), ActionExecutor.Listener {
         menu.add(0, 1, 0, "Sozlamalar (maxfiy kalit)")
         menu.add(0, 2, 1, "Accessibility sozlamalari")
         menu.add(0, 3, 2, "Ilova ma'lumotlari")
+        menu.add(0, 5, 2, "Telefon miyasi")
         return true
     }
 
@@ -301,6 +302,7 @@ class MainActivity : AppCompatActivity(), ActionExecutor.Listener {
             3 -> startActivity(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
             )
+            5 -> startActivity(Intent(this, PhoneBrainActivity::class.java))
             else -> return super.onOptionsItemSelected(item)
         }
         return true
