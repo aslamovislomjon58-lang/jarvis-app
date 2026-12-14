@@ -41,7 +41,7 @@ object Config {
      * docs/index.html joylashgan GitHub Pages manzili (oxiri "/" bilan), masalan:
      * "https://ali.github.io/jarvis-app/". Faqat shu origin'dagi sahifa telefonni boshqarish kanaliga ulanadi.
      */
-    const val FRONTEND_URL = "https://FOYDALANUVCHI.github.io/REPO/"
+    const val FRONTEND_URL = "https://aslamovislomjon58-lang.github.io/jarvis-app/"
     const val PLACEHOLDER = "FOYDALANUVCHI"
 
     const val BRIDGE_NAME = "JarvisAndroid"
