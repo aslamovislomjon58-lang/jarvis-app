@@ -2463,12 +2463,16 @@ if (typeof window.speakText === "function") {
 document.addEventListener("DOMContentLoaded", function() {
 const btn = document.getElementById("briefingBtn");
 if (btn) {
-  btn.addEventListener("click", function() {
+btn.disabled = false;
+btn.style.pointerEvents = "auto";
+btn.addEventListener("click", function() {
+  if (typeof runStarkBriefing === "function") {
     runStarkBriefing().catch(function(err) {
       alert("Briefing xatosi: " + (err && err.message ? err.message : err));
-      });
     });
   }
+});
+}
 });
 </script>
 </body>
