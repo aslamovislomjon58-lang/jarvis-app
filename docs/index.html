@@ -2466,11 +2466,10 @@ if (btn) {
   btn.addEventListener("click", function() {
     runStarkBriefing().catch(function(err) {
       alert("Briefing xatosi: " + (err && err.message ? err.message : err));
+      });
     });
-  });
-}
+  }
 });
-})();
 </script>
 </body>
 </html>
