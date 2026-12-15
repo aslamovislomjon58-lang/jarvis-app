@@ -125,7 +125,7 @@ object MessageNotificationParser {
         source: MessageSource,
         sender: String
     ): ReplyChannel {
-        findRemoteInputReply(notification)?.let { return it }
+        findRemoteInputReply(notification)?.let { norm -> norm }
 
         if (source == MessageSource.SMS) {
             val number = phoneNumberFor(extras, sender)
@@ -169,7 +169,7 @@ object MessageNotificationParser {
     /** Yuboruvchi nomi raqam bo'lsa yoki bildirishnomada tel: manzili bo'lsa, shu raqamni qaytaradi. */
     @Suppress("DEPRECATION", "UNCHECKED_CAST")
     private fun phoneNumberFor(extras: Bundle, sender: String): String? {
-        PhoneNumbers.normalize(sender)?.let { return it }
+        PhoneNumbers.normalize(sender)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val people = try {
                 extras.getParcelableArrayList<Person>(Notification.EXTRA_PEOPLE_LIST)

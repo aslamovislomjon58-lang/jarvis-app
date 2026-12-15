@@ -1,5 +1,10 @@
 package uz.jarvis.assistant
 
+interface ReplayStore {
+fun wasUsed(planId: String): Boolean
+fun tryConsume(planId: String): Boolean
+}
+
 import android.Manifest
 import android.app.Activity
 import android.app.PendingIntent
