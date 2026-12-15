@@ -37,6 +37,8 @@ sealed class Verdict {
     data class Rejected(val reason: String) : Verdict()
 }
 
+class VoiceCommand(val raw: String = "")
+
 object PhoneNumbers {
     fun normalize(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
@@ -70,18 +72,6 @@ object SpokenText {
     const val ASK_DICTIONARY: String = "What would you like to say?"
 
     fun confirmReply(text: String): String = "Send reply: $text?"
-}
-
-object VoiceCommands {
-    fun isCancelPhrase(text: String?): Boolean {
-        val t = text?.trim()?.lowercase() ?: return false
-        return t in setOf("cancel", "stop", "bekor", "отмена", "iptal", "no")
-    }
-
-    fun parseAny(phrases: List<String>?): String? {
-        if (phrases.isNullOrEmpty()) return null
-        return phrases.firstOrNull { !it.isNullOrBlank() }?.trim()
-    }
 }
 
 val Any?.planId: String
@@ -143,3 +133,5 @@ fun Map<*, *>.toJsonObject(): JSONObject {
     }
     return obj
 }
+
+fun String?.toVoiceCommand(): VoiceCommand = VoiceCommand(this.orEmpty())

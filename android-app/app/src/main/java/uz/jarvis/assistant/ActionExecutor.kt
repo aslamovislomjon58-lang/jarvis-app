@@ -1,8 +1,8 @@
 ﻿package uz.jarvis.assistant
 
 interface ReplayStore {
-fun wasUsed(planId: String): Boolean
-fun tryConsume(planId: String): Boolean
+    fun wasUsed(planId: String): Boolean
+    fun tryConsume(planId: String): Boolean
 }
 
 import android.Manifest
@@ -108,16 +108,16 @@ class ActionExecutor(private val appContext: Context, private val replay: Replay
     // ---- qadamlar -------------------------------------------------------------------------
 
     private suspend fun execute(step: PlanStep): StepResult = when (step.type) {
-        "open_app" -> openApp(step.params)
-        "open_url" -> openUrl(step.params)
-        "call" -> placeCall(step.params)
-        "send_sms" -> sendSms(step.params)
-        "find_click" -> findClick(step.params)
-        "input_text" -> inputText(step.params)
-        "press" -> press(step.params)
-        "scroll" -> scroll(step.params)
+        "open_app" -> openApp(step.params.toJsonObject())
+        "open_url" -> openUrl(step.params.toJsonObject())
+        "call" -> placeCall(step.params.toJsonObject())
+        "send_sms" -> sendSms(step.params.toJsonObject())
+        "find_click" -> findClick(step.params.toJsonObject())
+        "input_text" -> inputText(step.params.toJsonObject())
+        "press" -> press(step.params.toJsonObject())
+        "scroll" -> scroll(step.params.toJsonObject())
         "wait" -> {
-            delay((step.params.optDouble("seconds", 1.0) * 1000).toLong())
+            delay((step.params.toJsonObject().optDouble("seconds", 1.0) * 1000).toLong())
             StepResult(true, "")
         }
         else -> StepResult(false, "Noma'lum amal turi")
