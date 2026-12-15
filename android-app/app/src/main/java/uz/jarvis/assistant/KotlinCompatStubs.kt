@@ -2,6 +2,26 @@
 
 import org.json.JSONObject
 
+enum class VoiceContext {
+    INCOMING_CALL,
+    CONFIRMATION,
+    MESSAGE,
+    GENERAL
+}
+
+enum class VoiceCommand {
+    ACCEPT_CALL,
+    REJECT_CALL,
+    CONFIRM,
+    CANCEL,
+    READ,
+    REPLY,
+    SKIP,
+    REPEAT,
+    STOP,
+    UNKNOWN
+}
+
 data class PlanStep(
     val id: String = "",
     val action: String = "",
@@ -37,8 +57,6 @@ sealed class Verdict {
     data class Rejected(val reason: String) : Verdict()
 }
 
-class VoiceCommand(val raw: String = "")
-
 object PhoneNumbers {
     fun normalize(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
@@ -68,10 +86,21 @@ object SpokenText {
     const val YES: String = "Yes"
     const val OK: String = "OK"
     const val RETRY: String = "Retry"
+    const val READ: String = "Read"
     const val ASK_REPLY: String = "Would you like to reply?"
     const val ASK_DICTIONARY: String = "What would you like to say?"
 
     fun confirmReply(text: String): String = "Send reply: $text?"
+}
+
+fun isCancelPhrase(text: String?): Boolean {
+    val t = text?.trim()?.lowercase() ?: return false
+    return t in setOf("cancel", "stop", "bekor", "отмена", "iptal", "no")
+}
+
+fun parseAny(phrases: List<String>?): String? {
+    if (phrases.isNullOrEmpty()) return null
+    return phrases.firstOrNull { !it.isNullOrBlank() }?.trim()
 }
 
 val Any?.planId: String
@@ -116,6 +145,9 @@ val Any?.messageBody: String
         else -> ""
     }
 
+operator fun Boolean.invoke(): Boolean = this
+operator fun String.invoke(): String = this
+
 fun Map<*, *>.optDouble(key: String, default: Double = 0.0): Double {
     val v = this[key] ?: return default
     return when (v) {
@@ -133,5 +165,3 @@ fun Map<*, *>.toJsonObject(): JSONObject {
     }
     return obj
 }
-
-fun String?.toVoiceCommand(): VoiceCommand = VoiceCommand(this.orEmpty())
