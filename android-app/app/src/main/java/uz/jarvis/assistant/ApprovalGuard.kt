@@ -1,187 +1,151 @@
 package uz.jarvis.assistant
 
-import org.json.JSONException
-import org.json.JSONObject
-import java.security.MessageDigest
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
+/**
+ * Haydovchi xavfsizligi uchun muhim amallar turi.
+ *
+ * @property requiresConfirmation true bo'lsa amal darhol bajarilmaydi: avval J.A.R.V.I.S nimani bajarishini
+ *   o'qib beradi, haydovchi "ha" deydi, shundan keyingina bajariladi.
+ * @property ttlMs tasdiq kutish muddati. Muddat o'tsa amal bekor bo'ladi (eskirgan "ha" yuborib yubormaydi).
+ */
+enum class GuardedKind(val requiresConfirmation: Boolean, val ttlMs: Long) {
+    SEND_REPLY(requiresConfirmation = true, ttlMs = 20_000L),
+    ACCEPT_CALL(requiresConfirmation = false, ttlMs = 0L),
+    REJECT_CALL(requiresConfirmation = false, ttlMs = 0L)
+}
+
+sealed class GuardResult {
+    /** Amal bajarildi. */
+    object Executed : GuardResult()
+
+    /** Tasdiq kutilmoqda: haydovchiga [summary] o'qib berilib, "ha / yo'q" so'raladi. */
+    data class AwaitingConfirmation(val kind: GuardedKind, val summary: String) : GuardResult()
+
+    /** Shart bajarilmadi (masalan qo'ng'iroq endi jiringlamayapti): hech narsa qilinmadi. */
+    object PreconditionFailed : GuardResult()
+
+    /** Bir xil buyruq juda tez takrorlandi: e'tiborsiz qoldirildi. */
+    object Debounced : GuardResult()
+
+    /** Tasdiq muddati o'tib ketgan edi. */
+    object Expired : GuardResult()
+
+    /** Tasdiqlanadigan amal yo'q. */
+    object NothingPending : GuardResult()
+
+    /** Amal chaqirildi, lekin muvaffaqiyatsiz tugadi (false qaytardi yoki xato berdi). */
+    object ActionFailed : GuardResult()
+}
 
 /**
- * Tasdiq darvozasi.
+ * Muhim amallarni xato-xavfsiz bajaradigan qo'riqchi.
  *
- * ActionExecutor faqat [ApprovedPlan] qabul qiladi, [ApprovedPlan] esa faqat [ApprovedPlan.verify]
- * orqali yaratiladi (konstruktor private). Demak, backend foydalanuvchi tasdiqlagandan keyin
- * imzolagan sxemasiz telefonda hech qanday amal bajarilmaydi.
+ * Kafolatlar:
+ *  1. Bir vaqtda faqat bitta kutilayotgan amal bor; yangisi eskisini bekor qiladi.
+ *  2. Tasdiqlanadigan amalning mazmuni (kimga, qanday matn) so'rov paytida qotiriladi: haydovchi eshitgan
+ *     narsa aynan yuboriladi.
+ *  3. Tasdiq bir marta ishlaydi: ikkinchi "ha" ikki marta yubormaydi.
+ *  4. Bajarilish paytida [precondition] qayta tekshiriladi (masalan CallMonitor.isRinging), chunki
+ *     CallController.reject() faol qo'ng'iroqni ham uzib qo'yishi mumkin.
+ *  5. Tasdiq muddati o'tsa hech narsa bajarilmaydi.
  *
- * Imzo formati (backend/device_agent.py bilan bir xil):
- *   signature = HMAC-SHA256(secret, "exec." + plan_id + "." + expires_at + "." + payload)  (hex, kichik harf)
- * `payload` — imzolangan xom JSON matni; u o'zgartirilmasdan o'qiladi.
- *
- * Bu fayl Android API'siz (faqat org.json va javax.crypto), shuning uchun JVM'da ham sinab ko'rish mumkin.
+ * Oqim xavfsizligi: barcha metodlar sinxronlangan. Amalning o'zi qulf tashqarisida, chaqiruvchi oqimida
+ * bajariladi (uzoq ishni chaqiruvchi o'zi fon oqimiga o'tkazadi).
  */
-class PlanStep(
-    val index: Int,
-    val type: String,
-    val risk: String,
-    val label: String,
-    val params: JSONObject
-)
-
-interface ReplayStore {
-    /** Reja avval ishlatilganmi (faqat o'qish). */
-    fun wasUsed(planId: String): Boolean
-
-    /** Atomik: ishlatilmagan bo'lsa belgilaydi va true qaytaradi, aks holda false. */
-    fun tryConsume(planId: String): Boolean
-}
-
-sealed class Verdict {
-    class Approved(val plan: ApprovedPlan) : Verdict()
-    class Rejected(val reason: String) : Verdict()
-}
-
-class ApprovedPlan private constructor(
-    val planId: String,
-    val title: String,
-    val expiresAt: Long,
-    val steps: List<PlanStep>
+class ApprovalGuard(
+    /** Monoton vaqt manbai (millisekund). Sinov uchun almashtiriladi. */
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000L }
 ) {
-    fun isExpired(nowSec: Long): Boolean = nowSec >= expiresAt
+    private class Pending(
+        val kind: GuardedKind,
+        val summary: String,
+        val deadline: Long,
+        val precondition: () -> Boolean,
+        val action: () -> Boolean
+    )
 
-    companion object {
-        const val MIN_SECRET_LEN = 16
-        const val MAX_STEPS = 12
-        private const val MAX_FUTURE_SEC = 7200L
+    private val lock = Any()
+    private var pending: Pending? = null
+    private var lastKind: GuardedKind? = null
+    private var lastExecutedAt: Long = 0L
 
-        private val PHONE = Regex("^\\+\\d{8,15}$")
-        private val PACKAGE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
-        private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
-        private val URL_SCHEMES = setOf("https", "http", "tg", "market")
-        private val KEYS = setOf("back", "home", "recents")
-        private val DIRECTIONS = setOf("up", "down")
-        private val TYPES = setOf(
-            "open_app", "open_url", "call", "send_sms", "find_click", "input_text", "press", "scroll", "wait"
-        )
-
-        fun hmacHex(secret: String, message: String): String {
-            val mac = Mac.getInstance("HmacSHA256")
-            mac.init(SecretKeySpec(secret.toByteArray(Charsets.UTF_8), "HmacSHA256"))
-            val raw = mac.doFinal(message.toByteArray(Charsets.UTF_8))
-            val sb = StringBuilder(raw.size * 2)
-            for (b in raw) sb.append(String.format("%02x", b))
-            return sb.toString()
+    /**
+     * Amalni topshiradi.
+     *
+     * @param precondition bajarilish paytida ham to'g'ri bo'lishi shart bo'lgan holat tekshiruvi.
+     * @param action amalning o'zi; true = muvaffaqiyatli.
+     */
+    fun submit(
+        kind: GuardedKind,
+        summary: String,
+        precondition: () -> Boolean = { true },
+        action: () -> Boolean
+    ): GuardResult {
+        val now = clock()
+        if (kind.requiresConfirmation) {
+            synchronized(lock) {
+                pending = Pending(kind, summary, now + kind.ttlMs, precondition, action)
+            }
+            return GuardResult.AwaitingConfirmation(kind, summary)
         }
-
-        /**
-         * @param envelopeJson backend `execute` javobining `plan_id`, `expires_at`, `payload`,
-         *        `signature`, `approved` maydonlari bor JSON obyekti.
-         */
-        fun verify(envelopeJson: String, secret: String, nowSec: Long, replay: ReplayStore): Verdict {
-            if (secret.length < MIN_SECRET_LEN) {
-                return Verdict.Rejected("Maxfiy kalit kiritilmagan (kamida $MIN_SECRET_LEN belgi). Menyu > Sozlamalar.")
-            }
-            val env = try {
-                JSONObject(envelopeJson)
-            } catch (e: JSONException) {
-                return Verdict.Rejected("Ijro sxemasi o'qilmadi.")
-            }
-            if (!env.optBoolean("approved", false)) {
-                return Verdict.Rejected("Tasdiq yo'q (approved: true emas). Hech narsa bajarilmaydi.")
-            }
-            val planId = env.optString("plan_id", "")
-            val payload = env.optString("payload", "")
-            val signature = env.optString("signature", "")
-            val expiresAt = env.optLong("expires_at", 0L)
-            if (planId.isEmpty() || payload.isEmpty() || signature.isEmpty() || expiresAt <= 0L) {
-                return Verdict.Rejected("Ijro sxemasi to'liq emas.")
-            }
-
-            // 1. Imzo (doimiy vaqtli solishtirish)
-            val expected = hmacHex(secret, "exec.$planId.$expiresAt.$payload")
-            val same = MessageDigest.isEqual(
-                expected.toByteArray(Charsets.UTF_8), signature.trim().toByteArray(Charsets.UTF_8)
-            )
-            if (!same) {
-                return Verdict.Rejected("Imzo noto'g'ri: sxema o'zgartirilgan yoki maxfiy kalit serverdagi bilan bir xil emas.")
-            }
-
-            // 2. Muddat
-            if (nowSec >= expiresAt) {
-                return Verdict.Rejected("Tasdiqning muddati tugagan. Buyruqni qaytadan bering.")
-            }
-            if (expiresAt - nowSec > MAX_FUTURE_SEC) {
-                return Verdict.Rejected("Telefon vaqti noto'g'ri. Sozlamalarda avtomatik vaqtni yoqing.")
-            }
-
-            // 3. Bir martalik
-            if (replay.wasUsed(planId)) {
-                return Verdict.Rejected("Bu reja allaqachon bajarilgan.")
-            }
-
-            // 4. Mazmun (imzolangan bo'lsa ham qayta tekshiramiz)
-            val data = try {
-                JSONObject(payload)
-            } catch (e: JSONException) {
-                return Verdict.Rejected("Reja mazmuni o'qilmadi.")
-            }
-            if (data.optString("plan_id", "") != planId) {
-                return Verdict.Rejected("Reja identifikatori mos kelmadi.")
-            }
-            val arr = data.optJSONArray("steps")
-            if (arr == null || arr.length() < 1 || arr.length() > MAX_STEPS) {
-                return Verdict.Rejected("Qadamlar soni noto'g'ri.")
-            }
-            val steps = ArrayList<PlanStep>(arr.length())
-            for (i in 0 until arr.length()) {
-                val s = arr.optJSONObject(i) ?: return Verdict.Rejected("${i + 1}-qadam o'qilmadi.")
-                val type = s.optString("type", "")
-                val params = s.optJSONObject("params") ?: return Verdict.Rejected("${i + 1}-qadamda parametrlar yo'q.")
-                val problem = validateStep(type, params)
-                if (problem != null) return Verdict.Rejected("${i + 1}-qadam rad etildi: $problem")
-                steps.add(PlanStep(i, type, s.optString("risk", "high"), s.optString("label", type), params))
-            }
-            return Verdict.Approved(ApprovedPlan(planId, data.optString("title", ""), expiresAt, steps))
+        synchronized(lock) {
+            if (lastKind == kind && now - lastExecutedAt in 0..DEBOUNCE_MS) return GuardResult.Debounced
         }
-
-        private fun validateStep(type: String, p: JSONObject): String? {
-            if (type !in TYPES) return "noma'lum amal turi"
-            when (type) {
-                "open_app" -> {
-                    val pkg = p.optString("package", "")
-                    if (pkg.isNotEmpty() && !PACKAGE.matches(pkg)) return "noto'g'ri package"
-                    val names = p.optJSONArray("names")
-                    if (pkg.isEmpty() && (names == null || names.length() == 0)) return "ilova nomi yo'q"
-                }
-                "open_url" -> {
-                    val url = p.optString("url", "")
-                    val scheme = SCHEME.find(url)?.groupValues?.get(1) ?: return "noto'g'ri havola"
-                    if (URL_SCHEMES.none { it.equals(scheme, ignoreCase = true) }) return "'$scheme' sxemasi ruxsat etilmagan"
-                    if (url.length > 1500 || url.any { it.isWhitespace() }) return "noto'g'ri havola"
-                    val pkg = p.optString("package", "")
-                    if (pkg.isNotEmpty() && !PACKAGE.matches(pkg)) return "noto'g'ri package"
-                }
-                "call" -> if (!PHONE.matches(p.optString("phone", ""))) return "noto'g'ri telefon raqami"
-                "send_sms" -> {
-                    if (!PHONE.matches(p.optString("phone", ""))) return "noto'g'ri telefon raqami"
-                    val text = p.optString("text", "")
-                    if (text.isEmpty() || text.length > 640) return "SMS matni bo'sh yoki juda uzun"
-                }
-                "find_click" -> {
-                    val a = p.optJSONArray("any_of")
-                    if (a == null || a.length() < 1 || a.length() > 6) return "bosiladigan matn yo'q"
-                }
-                "input_text" -> {
-                    val text = p.optString("text", "")
-                    if (text.isEmpty() || text.length > 1000) return "matn bo'sh yoki juda uzun"
-                }
-                "press" -> if (p.optString("key", "") !in KEYS) return "noto'g'ri tugma"
-                "scroll" -> if (p.optString("direction", "") !in DIRECTIONS) return "noto'g'ri yo'nalish"
-                "wait" -> {
-                    val sec = p.optDouble("seconds", -1.0)
-                    if (sec < 0.0 || sec > 10.0) return "kutish vaqti noto'g'ri"
-                }
+        if (!safeCheck(precondition)) return GuardResult.PreconditionFailed
+        val outcome = run(action)
+        if (outcome == GuardResult.Executed) {
+            synchronized(lock) {
+                lastKind = kind
+                lastExecutedAt = now
             }
-            return null
         }
+        return outcome
+    }
+
+    /** Haydovchi "ha" dedi. */
+    fun confirm(): GuardResult {
+        val now = clock()
+        val taken = synchronized(lock) {
+            val current = pending
+            pending = null // avval tozalaymiz: ikkinchi "ha" hech narsa topmaydi
+            current
+        } ?: return GuardResult.NothingPending
+
+        if (now > taken.deadline) return GuardResult.Expired
+        if (!safeCheck(taken.precondition)) return GuardResult.PreconditionFailed
+        return run(taken.action)
+    }
+
+    /** Haydovchi "yo'q" dedi yoki holat o'zgardi. true = bekor qilinadigan amal bor edi. */
+    fun cancel(): Boolean = synchronized(lock) {
+        val had = pending != null
+        pending = null
+        had
+    }
+
+    /** Kutilayotgan amalning matni (eskirgan bo'lsa null va tozalanadi). */
+    fun pendingSummary(): String? = synchronized(lock) {
+        val current = pending ?: return@synchronized null
+        if (clock() > current.deadline) {
+            pending = null
+            null
+        } else current.summary
+    }
+
+    fun hasPending(): Boolean = pendingSummary() != null
+
+    private fun safeCheck(check: () -> Boolean): Boolean = try {
+        check()
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun run(action: () -> Boolean): GuardResult = try {
+        if (action()) GuardResult.Executed else GuardResult.ActionFailed
+    } catch (e: Exception) {
+        GuardResult.ActionFailed
+    }
+
+    private companion object {
+        const val DEBOUNCE_MS = 1_500L
     }
 }

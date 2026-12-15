@@ -2,166 +2,188 @@ package uz.jarvis.assistant
 
 import java.util.Locale
 
-/** Haydovchi ovozda aytgan qisqa buyruq. */
-enum class VoiceCommand { YES, NO, READ, RETRY, UNKNOWN }
+/** Ilova tillari. [tag] TTS/ovoz tanish uchun, [code] esa VoiceChooser bilan mos til kodi. */
+enum class AppLanguage(val tag: String, val code: String) {
+    UZBEK("uz-UZ", "uz"),
+    ENGLISH("en-US", "en"),
+    RUSSIAN("ru-RU", "ru"),
+    TURKISH("tr-TR", "tr");
+
+    companion object {
+        /** "uz", "uz-UZ", "ru_RU" kabi qiymatdan til topadi; noma'lum bo'lsa O'zbekcha. */
+        fun fromTag(tag: String?): AppLanguage {
+            val code = tag?.trim()?.substringBefore('-')?.substringBefore('_')?.lowercase(Locale.ROOT)
+            return values().firstOrNull { it.code == code } ?: UZBEK
+        }
+    }
+}
+
+/** Hozir qaysi savolga javob kutilayotgani. Faqat shu holatga tegishli buyruqlar tan olinadi. */
+enum class VoiceContext { INCOMING_CALL, CONFIRMATION, MESSAGE }
+
+enum class VoiceCommand {
+    ACCEPT_CALL, REJECT_CALL,
+    CONFIRM, CANCEL,
+    READ, REPLY, SKIP, REPEAT, STOP
+}
 
 /**
- * Tanib olingan gapni buyruqqa aylantiradi (o'zbek lotin/kirill, rus va ingliz so'zlari).
- * Android API'lariga bog'liq emas, shuning uchun alohida sinab ko'rish mumkin.
+ * Tanib olingan matnni buyruqqa aylantiradi (Android'ga bog'liq emas, shuning uchun sinab ko'rish oson).
+ *
+ * Xato-xavfsizlik qoidalari (haydovchi xavfsizligi uchun):
+ *  - Faqat joriy [VoiceContext] ga tegishli buyruqlar qidiriladi.
+ *  - Gap 6 so'zdan uzun bo'lsa (shovqin / suhbat) buyruq hisoblanmaydi.
+ *  - "Xavfsiz" buyruqlar (CANCEL, STOP, SKIP) har doim "harakat" buyruqlaridan ustun turadi.
+ *  - Inkor bo'lsa ("qabul qilma", "don't send", "не принимай", "gönderme") harakat buyrug'i bajarilmaydi.
+ *  - Ikki xil harakat buyrug'iga teng mos kelsa (noaniqlik) hech narsa bajarilmaydi (null).
  */
 object VoiceCommands {
 
-    // Tekshirish tartibi muhim: "o'qib ber" ichida "ber" bor, "bermang" esa rad etish.
-    // Shuning uchun avval NO, keyin READ, RETRY va oxirida YES tekshiriladi.
-    private val NO_PHRASES = setOf(
-        "yo'q", "yoq", "yo'k", "yok", "kerak emas", "kerakmas", "kerak yo'q",
-        "bekor", "bekor qil", "bekor qiling", "to'xta", "to'xtang",
-        "berma", "bermang", "yubormang", "yuborma",
-        "no", "nope", "cancel", "stop",
-        "нет", "не надо", "не нужно", "отмена", "стоп"
+    private const val MAX_WORDS = 6
+
+    private val CONTEXT_COMMANDS: Map<VoiceContext, List<VoiceCommand>> = mapOf(
+        VoiceContext.INCOMING_CALL to listOf(VoiceCommand.ACCEPT_CALL, VoiceCommand.REJECT_CALL),
+        VoiceContext.CONFIRMATION to listOf(VoiceCommand.CONFIRM, VoiceCommand.CANCEL),
+        VoiceContext.MESSAGE to listOf(
+            VoiceCommand.READ, VoiceCommand.REPLY, VoiceCommand.SKIP, VoiceCommand.REPEAT, VoiceCommand.STOP
+        )
     )
 
-    private val READ_PHRASES = setOf(
-        "o'qi", "o'qib", "o'qing", "o'qib ber", "o'qib bering", "matn", "matnni", "matnini",
-        "read", "read it",
-        "читай", "прочитай", "прочти", "прочитать"
+    /** Ustuvorlik tartibi: xavfsiz buyruqlar birinchi. */
+    private val SAFE_ORDER = listOf(VoiceCommand.CANCEL, VoiceCommand.STOP, VoiceCommand.SKIP)
+
+    private fun p(vararg phrases: String): List<List<String>> = phrases.map { tokenize(it) }
+
+    private val PHRASES: Map<AppLanguage, Map<VoiceCommand, List<List<String>>>> = mapOf(
+        AppLanguage.UZBEK to mapOf(
+            VoiceCommand.ACCEPT_CALL to p("qabul qil", "qabul qilish", "javob ber", "ko'tar", "trubkani ko'tar", "qo'ng'iroqni qabul qil"),
+            VoiceCommand.REJECT_CALL to p("rad et", "rad qil", "rad etish", "qo'ng'iroqni rad et", "trubkani qo'y"),
+            VoiceCommand.CONFIRM to p("ha", "tasdiqla", "tasdiqlayman", "tasdiqlash", "yubor", "jo'nat", "xo'p", "mayli", "ok", "okay"),
+            VoiceCommand.CANCEL to p("yo'q", "bekor", "bekor qil", "yuborma", "yo'q yuborma", "kerak emas", "to'xta"),
+            VoiceCommand.READ to p("o'qi", "o'qib ber", "o'qib bering", "xabarni o'qi", "ayt"),
+            VoiceCommand.REPLY to p("javob yoz", "javob yozing", "javob qaytar", "javob yubor"),
+            VoiceCommand.SKIP to p("keyingisi", "keyingi", "o'tkazib yubor", "o'tkaz"),
+            VoiceCommand.REPEAT to p("takrorla", "qayta o'qi", "yana o'qi", "yana"),
+            VoiceCommand.STOP to p("to'xta", "jim", "bas", "yetarli")
+        ),
+        AppLanguage.ENGLISH to mapOf(
+            VoiceCommand.ACCEPT_CALL to p("answer", "accept", "pick up", "answer the call", "accept the call", "answer call", "accept call"),
+            VoiceCommand.REJECT_CALL to p("reject", "decline", "hang up", "reject the call", "decline the call", "reject call", "decline call"),
+            VoiceCommand.CONFIRM to p("yes", "yeah", "confirm", "send", "send it", "go ahead", "do it", "ok", "okay"),
+            VoiceCommand.CANCEL to p("no", "cancel", "don't send", "do not send", "never mind", "nevermind", "abort"),
+            VoiceCommand.READ to p("read", "read it", "read message", "read the message", "read it out"),
+            VoiceCommand.REPLY to p("reply", "respond", "write back", "send reply", "reply to it"),
+            VoiceCommand.SKIP to p("skip", "next", "next message", "ignore"),
+            VoiceCommand.REPEAT to p("repeat", "again", "say again", "read again", "once more"),
+            VoiceCommand.STOP to p("stop", "quiet", "enough", "be quiet")
+        ),
+        AppLanguage.RUSSIAN to mapOf(
+            VoiceCommand.ACCEPT_CALL to p("прими", "принять", "принимай", "ответь", "ответить", "возьми трубку", "подними трубку", "прими звонок", "ответь на звонок"),
+            VoiceCommand.REJECT_CALL to p("отклони", "отклонить", "сбрось", "сбросить", "отбой", "положи трубку", "отклони звонок", "сбрось звонок"),
+            VoiceCommand.CONFIRM to p("да", "подтверждаю", "подтверди", "отправь", "отправить", "давай", "конечно", "хорошо", "ок", "окей"),
+            VoiceCommand.CANCEL to p("нет", "отмена", "отмени", "не отправляй", "не надо", "хватит"),
+            VoiceCommand.READ to p("прочитай", "прочти", "читай", "прочитать", "зачитай", "прочитай сообщение"),
+            VoiceCommand.REPLY to p("ответь", "ответить", "напиши ответ", "напиши", "ответ"),
+            VoiceCommand.SKIP to p("пропусти", "пропустить", "следующее", "следующий", "дальше", "игнорируй"),
+            VoiceCommand.REPEAT to p("повтори", "повторить", "ещё раз", "снова"),
+            VoiceCommand.STOP to p("стоп", "хватит", "тихо", "замолчи", "достаточно", "остановись")
+        ),
+        AppLanguage.TURKISH to mapOf(
+            VoiceCommand.ACCEPT_CALL to p("kabul et", "cevapla", "aç", "telefonu aç", "aramayı kabul et", "aramayı cevapla", "çağrıyı kabul et"),
+            VoiceCommand.REJECT_CALL to p("reddet", "aramayı reddet", "çağrıyı reddet", "kapat", "telefonu kapat"),
+            VoiceCommand.CONFIRM to p("evet", "onayla", "onaylıyorum", "gönder", "tamam", "olur", "peki"),
+            VoiceCommand.CANCEL to p("hayır", "iptal", "iptal et", "gönderme", "vazgeç", "yok"),
+            VoiceCommand.READ to p("oku", "mesajı oku", "oku bakalım"),
+            VoiceCommand.REPLY to p("cevap yaz", "yanıt yaz", "cevap ver", "yanıtla"),
+            VoiceCommand.SKIP to p("geç", "sonraki", "sıradaki", "atla", "sonrakine geç"),
+            VoiceCommand.REPEAT to p("tekrar", "tekrarla", "tekrar oku", "bir daha"),
+            VoiceCommand.STOP to p("dur", "yeter", "sus", "kes", "bitir")
+        )
     )
 
-    private val RETRY_PHRASES = setOf(
-        "qayta", "qaytadan", "yana", "boshqatdan", "boshidan",
-        "again", "retry",
-        "повтори", "ещё раз", "еще раз", "заново"
+    /** Inkor so'zlari: harakat buyrug'i bilan birga kelsa buyruq bekor qilinadi. */
+    private val NEGATORS: Map<AppLanguage, Set<String>> = mapOf(
+        AppLanguage.UZBEK to setOf("emas", "yo'q", "yoq", "yuborma", "yubormang", "qilma", "qilmang", "olma", "etma", "ko'tarma", "yozma", "o'qima")
+            .map { normalize(it) }.toSet(),
+        AppLanguage.ENGLISH to setOf("no", "not", "don't", "dont", "never")
+            .map { normalize(it) }.toSet(),
+        AppLanguage.RUSSIAN to setOf("не", "нет", "ни")
+            .map { normalize(it) }.toSet(),
+        AppLanguage.TURKISH to setOf("değil", "hayır", "yok", "etme", "gönderme", "açma", "reddetme", "cevaplama", "okuma")
+            .map { normalize(it) }.toSet()
     )
 
-    private val YES_PHRASES = setOf(
-        "ha", "xa", "ҳа", "ха", "xop", "xo'p", "xo'p bo'ladi", "albatta", "marhamat",
-        "ok", "okey", "okay", "yes", "yeah", "sure",
-        "yubor", "yuboring", "yubora qol", "jo'nat", "jo'nating",
-        "javob ber", "javob bering", "ber", "bering", "tasdiqlayman", "tasdiqla", "to'g'ri",
-        "да", "давай", "ага", "конечно", "отправляй", "отправь", "албатта"
-    )
+    /**
+     * @return aniq buyruq, yoki tushunilmasa / noaniq bo'lsa / xavfli bo'lsa null.
+     */
+    fun parse(raw: String?, language: AppLanguage, context: VoiceContext): VoiceCommand? {
+        if (raw.isNullOrBlank()) return null
+        val tokens = tokenize(raw)
+        if (tokens.isEmpty() || tokens.size > MAX_WORDS) return null
 
-    /** Kichik harf, bir xil apostrof, tinish belgilarsiz va bitta bo'shliqli ko'rinish. */
-    fun normalize(raw: String): String {
+        val table = PHRASES.getValue(language)
+        val hits = LinkedHashMap<VoiceCommand, Int>()
+        for (command in CONTEXT_COMMANDS.getValue(context)) {
+            val best = table[command].orEmpty()
+                .filter { containsSequence(tokens, it) }
+                .maxOfOrNull { it.size } ?: continue
+            hits[command] = best
+        }
+        if (hits.isEmpty()) return null
+
+        for (safe in SAFE_ORDER) if (safe in hits) return safe
+
+        if (tokens.any { it in NEGATORS.getValue(language) }) return null
+        val top = hits.values.maxOrNull() ?: return null
+        return hits.filterValues { it == top }.keys.singleOrNull()
+    }
+
+    // ---- matn normallashtirish ---------------------------------------------------------------
+
+    /** Kichik harf, turli apostroflar -> ', turkcha/ruscha harflarni soddalashtirish, tinish belgilarsiz. */
+    internal fun normalize(raw: String): String = tokenize(raw).joinToString(" ")
+
+    internal fun tokenize(raw: String): List<String> {
         val sb = StringBuilder(raw.length)
-        for (ch in raw.lowercase(Locale.ROOT)) {
+        for (original in raw.lowercase(Locale.ROOT)) {
+            val ch = when (original) {
+                '\u02BB', '\u02BC', '\u2018', '\u2019', '\u0060', '\u00B4', '\u2032' -> '\''
+                'ı' -> 'i'
+                'ş' -> 's'
+                'ç' -> 'c'
+                'ğ' -> 'g'
+                'ö' -> 'o'
+                'ü' -> 'u'
+                'â' -> 'a'
+                'î' -> 'i'
+                'û' -> 'u'
+                'ё' -> 'е' // ruscha yo -> ye (ikkalasi ham kirill)
+                else -> original
+            }
             when {
-                ch == '\'' || ch == '\u2019' || ch == '\u02BB' || ch == '\u02BC' || ch == '`' || ch == '\u2018' ->
-                    sb.append('\'')
-                ch.isLetterOrDigit() -> sb.append(ch)
+                ch == '\u0307' -> Unit // "İ" kichik harfga o'tganda qoladigan nuqta
+                ch.isLetterOrDigit() || ch == '\'' -> sb.append(ch)
                 else -> sb.append(' ')
             }
         }
-        return sb.toString().trim().replace(Regex("\\s+"), " ")
-    }
-
-    fun parse(raw: String): VoiceCommand {
-        val padded = " " + normalize(raw) + " "
-        fun hits(phrases: Set<String>): Boolean = phrases.any { padded.contains(" $it ") }
-        return when {
-            hits(NO_PHRASES) -> VoiceCommand.NO
-            hits(READ_PHRASES) -> VoiceCommand.READ
-            hits(RETRY_PHRASES) -> VoiceCommand.RETRY
-            hits(YES_PHRASES) -> VoiceCommand.YES
-            else -> VoiceCommand.UNKNOWN
-        }
-    }
-
-    /** Tanib olish bir nechta variant qaytaradi: birinchi tushunarli buyruq olinadi. */
-    fun parseAny(candidates: List<String>): VoiceCommand {
-        for (candidate in candidates) {
-            val command = parse(candidate)
-            if (command != VoiceCommand.UNKNOWN) return command
-        }
-        return VoiceCommand.UNKNOWN
-    }
-
-    /** Javob matni o'rniga aytilgan qisqa "yo'q / bekor" (ko'pi bilan 2 so'z). */
-    fun isCancelPhrase(raw: String): Boolean {
-        val words = normalize(raw).split(' ').filter { it.isNotEmpty() }
-        return words.isNotEmpty() && words.size <= 2 && parse(raw) == VoiceCommand.NO
-    }
-}
-
-/** Haydovchiga aytiladigan qisqa gaplar. */
-object SpokenText {
-
-    const val ASK_REPLY = "Javob beraymi?"
-    const val ASK_DICTATION = "Javobingizni ayting."
-    const val DID_NOT_UNDERSTAND = "Tushunmadim. Ha yoki yo'q, deng."
-    const val DID_NOT_HEAR = "Eshitmadim."
-    const val NO_ANSWER = "Javob olinmadi."
-    const val OK = "Xo'p."
-    const val CANCELLED = "Bekor qilindi."
-    const val SENT = "Yuborildi."
-    const val SEND_FAILED = "Yuborib bo'lmadi."
-    const val NO_CHANNEL = "Bu xabarga bu yerdan javob berib bo'lmaydi."
-    const val NO_SMS_PERMISSION = "SMS yuborish uchun ruxsat berilmagan."
-    const val RECOGNIZER_UNAVAILABLE = "Ovozli tanib olish ishlamayapti."
-
-    private val URL_REGEX = Regex("https?://\\S+|www\\.\\S+")
-    private val EMOJI_REGEX = Regex("[\\p{So}\\u200d\\ufe0f\\u20e3]")
-    private val SPACES_REGEX = Regex("\\s+")
-
-    /** TTS uchun: havola va emojilarni olib tashlaydi, uzun matnni qisqartiradi ("..." ishlatmaydi). */
-    fun sanitize(raw: String, maxChars: Int): String {
-        var s = URL_REGEX.replace(raw, " havola ")
-        s = EMOJI_REGEX.replace(s, " ")
-        s = SPACES_REGEX.replace(s, " ").trim()
-        if (s.length > maxChars) {
-            s = s.substring(0, maxChars)
-            if (s.isNotEmpty() && Character.isHighSurrogate(s.last())) s = s.dropLast(1)
-            val cut = s.lastIndexOf(' ')
-            if (cut > maxChars / 2) s = s.substring(0, cut)
-            s = s.trimEnd() + " va hokazo"
-        }
-        return s
-    }
-
-    /** "Telegramdan xabar keldi. Yuboruvchi: Xotiningiz. Javob beraymi?" */
-    fun announcement(appSpoken: String, sender: String, groupTitle: String?, canReply: Boolean): String {
-        val app = sanitize(appSpoken, 40).ifBlank { "Noma'lum ilova" }
-        val who = sanitize(sender, 60).ifBlank { "noma'lum" }
-        val group = if (groupTitle == null) "" else sanitize(groupTitle, 60)
-
-        val sb = StringBuilder()
-        sb.append(app).append("dan xabar keldi. ")
-        if (group.isNotEmpty()) sb.append("Guruh: ").append(group).append(". ")
-        sb.append("Yuboruvchi: ").append(who).append(".")
-        sb.append(if (canReply) " $ASK_REPLY" else " $NO_CHANNEL")
         return sb.toString()
+            .split(' ')
+            .map { it.trim('\'') }
+            .filter { it.isNotEmpty() }
     }
 
-    fun messageBody(text: String): String = "Xabar: " + sanitize(text, 300)
-
-    fun confirmReply(text: String): String = "Siz aytdingiz: " + sanitize(text, 300) + ". Yuboraymi?"
-}
-
-/** Qoidalar: qaysi xabarni "o'zimniki" deb hisoblash. */
-object MessageRules {
-
-    /**
-     * MessagingStyle'da yuboruvchisi bo'sh xabar qurilma egasining o'zi yozgan xabar hisoblanadi.
-     * Yuboruvchi nomi "self" nom bilan bir xil bo'lsa ham o'zimniki.
-     */
-    fun isOwnMessage(sender: String?, selfName: String?): Boolean {
-        if (sender.isNullOrBlank()) return true
-        return selfName != null && sender.trim().equals(selfName.trim(), ignoreCase = true)
-    }
-}
-
-/** Telefon raqamini tekshirish va tozalash (bildirishnomada raqam ko'rinsa, SMS yuborish uchun). */
-object PhoneNumbers {
-
-    private val PHONE_REGEX = Regex("^\\+?[0-9 ()\\-.]+$")
-
-    /** Raqam bo'lsa "+998901234567" ko'rinishida, aks holda null. */
-    fun normalize(raw: String?): String? {
-        if (raw == null) return null
-        val s = raw.trim().removePrefix("tel:").trim()
-        if (s.isEmpty() || !PHONE_REGEX.matches(s)) return null
-        val digits = s.filter { it.isDigit() }
-        if (digits.length !in 5..15) return null
-        return (if (s.startsWith("+")) "+" else "") + digits
+    private fun containsSequence(tokens: List<String>, phrase: List<String>): Boolean {
+        if (phrase.isEmpty() || phrase.size > tokens.size) return false
+        for (start in 0..tokens.size - phrase.size) {
+            var match = true
+            for (offset in phrase.indices) {
+                if (tokens[start + offset] != phrase[offset]) {
+                    match = false
+                    break
+                }
+            }
+            if (match) return true
+        }
+        return false
     }
 }
