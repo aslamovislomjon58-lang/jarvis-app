@@ -147,7 +147,7 @@ object VoiceCommands {
         val sb = StringBuilder(raw.length)
     for (original in raw.lowercase(Locale.ROOT)) {
         val mapped = when (original.toString()) {
-            '\u02BB', '\u02BC', '\u2018', '\u2019', '\u0060', '\u00B4', '\u2032' -> "'"
+            "\u02BB", "\u02BC", "\u2018", "\u2019", "\u0060", "\u00B4", "\u2032" -> "'"
             "Д±" -> "i"
             "Ец" -> "s"
             "Г§" -> "c"
