@@ -1,4 +1,4 @@
-package uz.jarvis.assistant
+﻿package uz.jarvis.assistant
 
 import java.util.Locale
 
@@ -34,7 +34,7 @@ enum class VoiceCommand {
  *  - Faqat joriy [VoiceContext] ga tegishli buyruqlar qidiriladi.
  *  - Gap 6 so'zdan uzun bo'lsa (shovqin / suhbat) buyruq hisoblanmaydi.
  *  - "Xavfsiz" buyruqlar (CANCEL, STOP, SKIP) har doim "harakat" buyruqlaridan ustun turadi.
- *  - Inkor bo'lsa ("qabul qilma", "don't send", "не принимай", "gönderme") harakat buyrug'i bajarilmaydi.
+ *  - Inkor bo'lsa ("qabul qilma", "don't send", "РЅРµ РїСЂРёРЅРёРјР°Р№", "gГ¶nderme") harakat buyrug'i bajarilmaydi.
  *  - Ikki xil harakat buyrug'iga teng mos kelsa (noaniqlik) hech narsa bajarilmaydi (null).
  */
 object VoiceCommands {
@@ -78,24 +78,24 @@ object VoiceCommands {
             VoiceCommand.STOP to p("stop", "quiet", "enough", "be quiet")
         ),
         AppLanguage.RUSSIAN to mapOf(
-            VoiceCommand.ACCEPT_CALL to p("прими", "принять", "принимай", "ответь", "ответить", "возьми трубку", "подними трубку", "прими звонок", "ответь на звонок"),
-            VoiceCommand.REJECT_CALL to p("отклони", "отклонить", "сбрось", "сбросить", "отбой", "положи трубку", "отклони звонок", "сбрось звонок"),
-            VoiceCommand.CONFIRM to p("да", "подтверждаю", "подтверди", "отправь", "отправить", "давай", "конечно", "хорошо", "ок", "окей"),
-            VoiceCommand.CANCEL to p("нет", "отмена", "отмени", "не отправляй", "не надо", "хватит"),
-            VoiceCommand.READ to p("прочитай", "прочти", "читай", "прочитать", "зачитай", "прочитай сообщение"),
-            VoiceCommand.REPLY to p("ответь", "ответить", "напиши ответ", "напиши", "ответ"),
-            VoiceCommand.SKIP to p("пропусти", "пропустить", "следующее", "следующий", "дальше", "игнорируй"),
-            VoiceCommand.REPEAT to p("повтори", "повторить", "ещё раз", "снова"),
-            VoiceCommand.STOP to p("стоп", "хватит", "тихо", "замолчи", "достаточно", "остановись")
+            VoiceCommand.ACCEPT_CALL to p("РїСЂРёРјРё", "РїСЂРёРЅСЏС‚СЊ", "РїСЂРёРЅРёРјР°Р№", "РѕС‚РІРµС‚СЊ", "РѕС‚РІРµС‚РёС‚СЊ", "РІРѕР·СЊРјРё С‚СЂСѓР±РєСѓ", "РїРѕРґРЅРёРјРё С‚СЂСѓР±РєСѓ", "РїСЂРёРјРё Р·РІРѕРЅРѕРє", "РѕС‚РІРµС‚СЊ РЅР° Р·РІРѕРЅРѕРє"),
+            VoiceCommand.REJECT_CALL to p("РѕС‚РєР»РѕРЅРё", "РѕС‚РєР»РѕРЅРёС‚СЊ", "СЃР±СЂРѕСЃСЊ", "СЃР±СЂРѕСЃРёС‚СЊ", "РѕС‚Р±РѕР№", "РїРѕР»РѕР¶Рё С‚СЂСѓР±РєСѓ", "РѕС‚РєР»РѕРЅРё Р·РІРѕРЅРѕРє", "СЃР±СЂРѕСЃСЊ Р·РІРѕРЅРѕРє"),
+            VoiceCommand.CONFIRM to p("РґР°", "РїРѕРґС‚РІРµСЂР¶РґР°СЋ", "РїРѕРґС‚РІРµСЂРґРё", "РѕС‚РїСЂР°РІСЊ", "РѕС‚РїСЂР°РІРёС‚СЊ", "РґР°РІР°Р№", "РєРѕРЅРµС‡РЅРѕ", "С…РѕСЂРѕС€Рѕ", "РѕРє", "РѕРєРµР№"),
+            VoiceCommand.CANCEL to p("РЅРµС‚", "РѕС‚РјРµРЅР°", "РѕС‚РјРµРЅРё", "РЅРµ РѕС‚РїСЂР°РІР»СЏР№", "РЅРµ РЅР°РґРѕ", "С…РІР°С‚РёС‚"),
+            VoiceCommand.READ to p("РїСЂРѕС‡РёС‚Р°Р№", "РїСЂРѕС‡С‚Рё", "С‡РёС‚Р°Р№", "РїСЂРѕС‡РёС‚Р°С‚СЊ", "Р·Р°С‡РёС‚Р°Р№", "РїСЂРѕС‡РёС‚Р°Р№ СЃРѕРѕР±С‰РµРЅРёРµ"),
+            VoiceCommand.REPLY to p("РѕС‚РІРµС‚СЊ", "РѕС‚РІРµС‚РёС‚СЊ", "РЅР°РїРёС€Рё РѕС‚РІРµС‚", "РЅР°РїРёС€Рё", "РѕС‚РІРµС‚"),
+            VoiceCommand.SKIP to p("РїСЂРѕРїСѓСЃС‚Рё", "РїСЂРѕРїСѓСЃС‚РёС‚СЊ", "СЃР»РµРґСѓСЋС‰РµРµ", "СЃР»РµРґСѓСЋС‰РёР№", "РґР°Р»СЊС€Рµ", "РёРіРЅРѕСЂРёСЂСѓР№"),
+            VoiceCommand.REPEAT to p("РїРѕРІС‚РѕСЂРё", "РїРѕРІС‚РѕСЂРёС‚СЊ", "РµС‰С‘ СЂР°Р·", "СЃРЅРѕРІР°"),
+            VoiceCommand.STOP to p("СЃС‚РѕРї", "С…РІР°С‚РёС‚", "С‚РёС…Рѕ", "Р·Р°РјРѕР»С‡Рё", "РґРѕСЃС‚Р°С‚РѕС‡РЅРѕ", "РѕСЃС‚Р°РЅРѕРІРёСЃСЊ")
         ),
         AppLanguage.TURKISH to mapOf(
-            VoiceCommand.ACCEPT_CALL to p("kabul et", "cevapla", "aç", "telefonu aç", "aramayı kabul et", "aramayı cevapla", "çağrıyı kabul et"),
-            VoiceCommand.REJECT_CALL to p("reddet", "aramayı reddet", "çağrıyı reddet", "kapat", "telefonu kapat"),
-            VoiceCommand.CONFIRM to p("evet", "onayla", "onaylıyorum", "gönder", "tamam", "olur", "peki"),
-            VoiceCommand.CANCEL to p("hayır", "iptal", "iptal et", "gönderme", "vazgeç", "yok"),
-            VoiceCommand.READ to p("oku", "mesajı oku", "oku bakalım"),
-            VoiceCommand.REPLY to p("cevap yaz", "yanıt yaz", "cevap ver", "yanıtla"),
-            VoiceCommand.SKIP to p("geç", "sonraki", "sıradaki", "atla", "sonrakine geç"),
+            VoiceCommand.ACCEPT_CALL to p("kabul et", "cevapla", "aГ§", "telefonu aГ§", "aramayД± kabul et", "aramayД± cevapla", "Г§aДџrД±yД± kabul et"),
+            VoiceCommand.REJECT_CALL to p("reddet", "aramayД± reddet", "Г§aДџrД±yД± reddet", "kapat", "telefonu kapat"),
+            VoiceCommand.CONFIRM to p("evet", "onayla", "onaylД±yorum", "gГ¶nder", "tamam", "olur", "peki"),
+            VoiceCommand.CANCEL to p("hayД±r", "iptal", "iptal et", "gГ¶nderme", "vazgeГ§", "yok"),
+            VoiceCommand.READ to p("oku", "mesajД± oku", "oku bakalД±m"),
+            VoiceCommand.REPLY to p("cevap yaz", "yanД±t yaz", "cevap ver", "yanД±tla"),
+            VoiceCommand.SKIP to p("geГ§", "sonraki", "sД±radaki", "atla", "sonrakine geГ§"),
             VoiceCommand.REPEAT to p("tekrar", "tekrarla", "tekrar oku", "bir daha"),
             VoiceCommand.STOP to p("dur", "yeter", "sus", "kes", "bitir")
         )
@@ -107,9 +107,9 @@ object VoiceCommands {
             .map { normalize(it) }.toSet(),
         AppLanguage.ENGLISH to setOf("no", "not", "don't", "dont", "never")
             .map { normalize(it) }.toSet(),
-        AppLanguage.RUSSIAN to setOf("не", "нет", "ни")
+        AppLanguage.RUSSIAN to setOf("РЅРµ", "РЅРµС‚", "РЅРё")
             .map { normalize(it) }.toSet(),
-        AppLanguage.TURKISH to setOf("değil", "hayır", "yok", "etme", "gönderme", "açma", "reddetme", "cevaplama", "okuma")
+        AppLanguage.TURKISH to setOf("deДџil", "hayД±r", "yok", "etme", "gГ¶nderme", "aГ§ma", "reddetme", "cevaplama", "okuma")
             .map { normalize(it) }.toSet()
     )
 
@@ -148,20 +148,20 @@ object VoiceCommands {
         for (original in raw.lowercase(Locale.ROOT)) {
             val ch = when (original) {
                 '\u02BB', '\u02BC', '\u2018', '\u2019', '\u0060', '\u00B4', '\u2032' -> '\''
-                'ı' -> 'i'
-                'ş' -> 's'
-                'ç' -> 'c'
-                'ğ' -> 'g'
-                'ö' -> 'o'
-                'ü' -> 'u'
-                'â' -> 'a'
-                'î' -> 'i'
-                'û' -> 'u'
-                'ё' -> 'е' // ruscha yo -> ye (ikkalasi ham kirill)
+                'Д±' -> 'i'
+                'Еџ' -> 's'
+                'Г§' -> 'c'
+                'Дџ' -> 'g'
+                'Г¶' -> 'o'
+                'Гј' -> 'u'
+                'Гў' -> 'a'
+                'Г®' -> 'i'
+                'Г»' -> 'u'
+                'С‘' -> 'Рµ' // ruscha yo -> ye (ikkalasi ham kirill)
                 else -> original
             }
             when {
-                ch == '\u0307' -> Unit // "İ" kichik harfga o'tganda qoladigan nuqta
+                ch == '\u0307' -> Unit // "Д°" kichik harfga o'tganda qoladigan nuqta
                 ch.isLetterOrDigit() || ch == '\'' -> sb.append(ch)
                 else -> sb.append(' ')
             }
@@ -186,4 +186,14 @@ object VoiceCommands {
         }
         return false
     }
+}
+
+
+fun VoiceCommands.parseAny(phrases: List<String>?): VoiceCommand {
+    if (phrases.isNullOrEmpty()) return VoiceCommand.UNKNOWN
+    for (p in phrases) {
+        val cmd = parse(p)
+        if (cmd != VoiceCommand.UNKNOWN) return cmd
+    }
+    return VoiceCommand.UNKNOWN
 }

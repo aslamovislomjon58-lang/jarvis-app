@@ -2,26 +2,6 @@
 
 import org.json.JSONObject
 
-enum class VoiceContext {
-    INCOMING_CALL,
-    CONFIRMATION,
-    MESSAGE,
-    GENERAL
-}
-
-enum class VoiceCommand {
-    ACCEPT_CALL,
-    REJECT_CALL,
-    CONFIRM,
-    CANCEL,
-    READ,
-    REPLY,
-    SKIP,
-    REPEAT,
-    STOP,
-    UNKNOWN
-}
-
 data class PlanStep(
     val id: String = "",
     val action: String = "",
@@ -88,7 +68,7 @@ object SpokenText {
     const val RETRY: String = "Retry"
     const val READ: String = "Read"
     const val ASK_REPLY: String = "Would you like to reply?"
-    const val ASK_DICTIONARY: String = "What would you like to say?"
+    const val ASK_DICTATION: String = "What would you like to say?"
 
     fun confirmReply(text: String): String = "Send reply: $text?"
 }
@@ -144,9 +124,6 @@ val Any?.messageBody: String
         is Map<*, *> -> this["messageBody"]?.toString() ?: this["body"]?.toString() ?: ""
         else -> ""
     }
-
-operator fun Boolean.invoke(): Boolean = this
-operator fun String.invoke(): String = this
 
 fun Map<*, *>.optDouble(key: String, default: Double = 0.0): Double {
     val v = this[key] ?: return default

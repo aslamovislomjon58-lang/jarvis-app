@@ -1,4 +1,4 @@
-package uz.jarvis.assistant
+﻿package uz.jarvis.assistant
 
 import android.Manifest
 import android.app.Notification
@@ -216,8 +216,8 @@ class DriverModeService : Service() {
     private fun offer(message: IncomingMessage, prompt: String?) {
         askChoice(prompt, 0) { command ->
             when (command) {
-                VoiceCommand.YES -> dictate(message, 0)
-                VoiceCommand.READ -> speak(SpokenText.messageBody(message.text)) {
+                VoiceCommand.SpokenText.YES -> dictate(message, 0)
+                VoiceCommand.SpokenText.READ -> speak(SpokenText.messageBody(message.text)) {
                     offer(message, SpokenText.ASK_REPLY)
                 }
                 else -> speak(SpokenText.OK) { finishCurrent() }
@@ -252,8 +252,8 @@ class DriverModeService : Service() {
     private fun confirm(message: IncomingMessage, text: String) {
         askChoice(SpokenText.confirmReply(text), 0) { command ->
             when (command) {
-                VoiceCommand.YES -> sendReply(message, text)
-                VoiceCommand.RETRY -> dictate(message, 0)
+                VoiceCommand.SpokenText.YES -> sendReply(message, text)
+                VoiceCommand.SpokenText.RETRY -> dictate(message, 0)
                 else -> speak(SpokenText.CANCELLED) { finishCurrent() }
             }
         }

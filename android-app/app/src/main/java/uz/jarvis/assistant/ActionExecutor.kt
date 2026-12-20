@@ -1,10 +1,5 @@
 ﻿package uz.jarvis.assistant
 
-interface ReplayStore {
-    fun wasUsed(planId: String): Boolean
-    fun tryConsume(planId: String): Boolean
-}
-
 import android.Manifest
 import android.app.Activity
 import android.app.PendingIntent
@@ -31,6 +26,11 @@ import org.json.JSONObject
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
+
+interface ReplayStore {
+    fun wasUsed(planId: String): Boolean
+    fun tryConsume(planId: String): Boolean
+}
 
 class StepResult(val ok: Boolean, val detail: String)
 
