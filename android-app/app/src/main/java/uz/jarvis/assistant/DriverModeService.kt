@@ -276,7 +276,7 @@ class DriverModeService : Service() {
         val listenNow = {
             listen(
                 onHeard = { phrases ->
-                    val command = phrases.firstNotNullOfOrNull { VoiceCommands.parse(it, currentLanguage(), VoiceContext.GENERAL) }
+                    val command = phrases.firstNotNullOfOrNull { VoiceCommands.parse(it, currentLanguage(), VoiceContext.MESSAGE) }
                     if (command == null) retryChoice(attempt, onCommand) else onCommand(command)
                 },
                 onFail = { canRetry ->
