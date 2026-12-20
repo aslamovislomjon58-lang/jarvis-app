@@ -147,21 +147,21 @@ object VoiceCommands {
         val sb = StringBuilder(raw.length)
         for (original in raw.lowercase(Locale.ROOT)) {
             val ch = when (original) {
-                '\u02BB', '\u02BC', '\u2018', '\u2019', '\u0060', '\u00B4', '\u2032' -> '\''
-                'Д±' -> 'i'
-                'Еџ' -> 's'
-                'Г§' -> 'c'
-                'Дџ' -> 'g'
-                'Г¶' -> 'o'
-                'Гј' -> 'u'
-                'Гў' -> 'a'
-                'Г®' -> 'i'
-                'Г»' -> 'u'
-                'С‘' -> 'Рµ' // ruscha yo -> ye (ikkalasi ham kirill)
+                "\u02BB", "\u02BC", "\u2018", "\u2019", "\u0060", "\u00B4", "\u2032" -> '\''
+                "Д±" -> 'i'
+                "Еџ" -> 's'
+                "Г§" -> 'c'
+                "Дџ" -> 'g'
+                "Г¶" -> 'o'
+                "Гј" -> 'u'
+                "Гў" -> 'a'
+                "Г®" -> 'i'
+                "Г»" -> 'u'
+                "С‘" -> "Рµ" // ruscha yo -> ye (ikkalasi ham kirill)
                 else -> original
             }
             when {
-                ch == '\u0307' -> Unit // "Д°" kichik harfga o'tganda qoladigan nuqta
+                ch == "\u0307" -> Unit // "Д°" kichik harfga o'tganda qoladigan nuqta
                 ch.isLetterOrDigit() || ch == '\'' -> sb.append(ch)
                 else -> sb.append(' ')
             }
@@ -186,14 +186,4 @@ object VoiceCommands {
         }
         return false
     }
-}
-
-
-fun VoiceCommands.parseAny(phrases: List<String>?): VoiceCommand {
-    if (phrases.isNullOrEmpty()) return VoiceCommand.UNKNOWN
-    for (p in phrases) {
-        val cmd = parse(p)
-        if (cmd != VoiceCommand.UNKNOWN) return cmd
-    }
-    return VoiceCommand.UNKNOWN
 }

@@ -202,9 +202,7 @@ class DriverModeService : Service() {
     // ---- suhbat ssenariysi ------------------------------------------------------------------------
 
     private fun begin(message: IncomingMessage) {
-        val intro = SpokenText.announcement(
-            message.spokenAppName, message.sender, message.groupTitle, message.canReply
-        )
+        val intro = SpokenText.announcement
         if (!message.canReply) {
             speak(intro) { finishCurrent() }
             return
@@ -216,8 +214,8 @@ class DriverModeService : Service() {
     private fun offer(message: IncomingMessage, prompt: String?) {
         askChoice(prompt, 0) { command ->
             when (command) {
-                VoiceCommand.SpokenText.YES -> dictate(message, 0)
-                VoiceCommand.SpokenText.READ -> speak(SpokenText.messageBody(message.text)) {
+                VoiceCommand.CONFIRM -> dictate(message, 0)
+                VoiceCommand.READ -> speak(SpokenText.messageBody) {
                     offer(message, SpokenText.ASK_REPLY)
                 }
                 else -> speak(SpokenText.OK) { finishCurrent() }
@@ -230,7 +228,7 @@ class DriverModeService : Service() {
             listen(
                 onHeard = { phrases ->
                     val text = phrases.first().trim()
-                    if (VoiceCommands.isCancelPhrase(text)) {
+                    if (isCancelPhrase(text)) {
                         speak(SpokenText.CANCELLED) { finishCurrent() }
                     } else {
                         confirm(message, text.take(ReplySender.MAX_REPLY_CHARS))
@@ -252,8 +250,8 @@ class DriverModeService : Service() {
     private fun confirm(message: IncomingMessage, text: String) {
         askChoice(SpokenText.confirmReply(text), 0) { command ->
             when (command) {
-                VoiceCommand.SpokenText.YES -> sendReply(message, text)
-                VoiceCommand.SpokenText.RETRY -> dictate(message, 0)
+                VoiceCommand.CONFIRM -> sendReply(message, text)
+                VoiceCommand.REPEAT -> dictate(message, 0)
                 else -> speak(SpokenText.CANCELLED) { finishCurrent() }
             }
         }
@@ -278,7 +276,7 @@ class DriverModeService : Service() {
             listen(
                 onHeard = { phrases ->
                     val command = VoiceCommands.parseAny(phrases)
-                    if (command == VoiceCommand.UNKNOWN) retryChoice(attempt, onCommand) else onCommand(command)
+                    if (command == null) retryChoice(attempt, onCommand) else onCommand(command)
                 },
                 onFail = { canRetry ->
                     if (canRetry) retryChoice(attempt, onCommand) else giveUp(SpokenText.RECOGNIZER_UNAVAILABLE)
