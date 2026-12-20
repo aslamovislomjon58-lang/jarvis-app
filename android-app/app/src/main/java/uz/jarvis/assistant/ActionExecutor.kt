@@ -80,7 +80,7 @@ class ActionExecutor(private val appContext: Context, private val replay: Replay
                     listener.onFinished(plan.planId, false, completed, total, "To'xtatildi: $completed/$total qadam bajarildi.")
                     return
                 }
-                if (plan.false / 1000)) {
+                if (plan.expiresAtMs > 0L && System.currentTimeMillis() > plan.expiresAtMs)) {
                     listener.onFinished(plan.planId, false, completed, total, "Tasdiq muddati tugadi, qolgan qadamlar bajarilmadi.")
                     return
                 }

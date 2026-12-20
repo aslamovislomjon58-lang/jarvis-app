@@ -1,5 +1,4 @@
-﻿fun Char.isLetterOrDigit(): Boolean = Character.isLetterOrDigit(this)
-package uz.jarvis.assistant
+﻿package uz.jarvis.assistant
 
 import java.util.Locale
 
@@ -148,17 +147,17 @@ object VoiceCommands {
         val sb = StringBuilder(raw.length)
         for (original in raw.lowercase(Locale.ROOT)) {
             val ch = when (original) {
-                "\u02BB", "\u02BC", "\u2018", "\u2019", "\u0060", "\u00B4", "\u2032" -> '\''
-                "Д±" -> 'i'
-                "Еџ" -> 's'
-                "Г§" -> 'c'
-                "Дџ" -> 'g'
-                "Г¶" -> 'o'
-                "Гј" -> 'u'
-                "Гў" -> 'a'
-                "Г®" -> 'i'
-                "Г»" -> 'u'
-                "С‘" -> "Рµ" // ruscha yo -> ye (ikkalasi ham kirill)
+                '\u02BB', '\u02BC', '\u2018', '\u2019', '\u0060', '\u00B4', '\u2032' -> '\''
+                'Д±' -> 'i'
+                'Еџ' -> 's'
+                'Г§' -> 'c'
+                'Дџ' -> 'g'
+                'Г¶' -> 'o'
+                'Гј' -> 'u'
+                'Гў' -> 'a'
+                'Г®' -> 'i'
+                'Г»' -> 'u'
+                'С‘' -> 'Рµ' // ruscha yo -> ye (ikkalasi ham kirill)
                 else -> original
             }
             when {
@@ -188,3 +187,4 @@ object VoiceCommands {
         return false
     }
 }
+fun Char.isLetterOrDigit(): Boolean = Character.isLetterOrDigit(this)
