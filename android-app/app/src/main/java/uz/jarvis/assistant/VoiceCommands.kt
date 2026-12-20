@@ -1,4 +1,5 @@
-﻿package uz.jarvis.assistant
+﻿fun Char.isLetterOrDigit(): Boolean = Character.isLetterOrDigit(this)
+package uz.jarvis.assistant
 
 import java.util.Locale
 
@@ -162,7 +163,7 @@ object VoiceCommands {
             }
             when {
                 ch == "\u0307" -> Unit // "Д°" kichik harfga o'tganda qoladigan nuqta
-                ch.any { it.isLetterOrDigit() } || ch == '\'' -> sb.append(ch)
+                ch.isLetterOrDigit() || ch == '\'' -> sb.append(ch)
                 else -> sb.append(' ')
             }
         }

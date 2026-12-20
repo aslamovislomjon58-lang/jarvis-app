@@ -38,6 +38,7 @@ import java.util.Locale
  * Mikrofon va ovoz faqat shu rejim yoqilgan paytda ishlaydi; doimiy bildirishnoma buni ko'rsatib turadi.
  */
 class DriverModeService : Service() {
+    private fun currentLanguage(): AppLanguage = AppLanguage.ENGLISH
 
     private val handler = Handler(Looper.getMainLooper())
     private val queue = ArrayDeque<IncomingMessage>()
@@ -275,7 +276,7 @@ class DriverModeService : Service() {
         val listenNow = {
             listen(
                 onHeard = { phrases ->
-                    val command = phrases.firstNotNullOfOrNull { VoiceCommands.parse(it) }
+                    val command = phrases.firstNotNullOfOrNull { VoiceCommands.parse(it, currentLanguage(), VoiceContext.GENERAL) }
                     if (command == null) retryChoice(attempt, onCommand) else onCommand(command)
                 },
                 onFail = { canRetry ->
