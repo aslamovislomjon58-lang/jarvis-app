@@ -162,7 +162,7 @@ object VoiceCommands {
             }
             when {
                 ch == "\u0307" -> Unit // "Д°" kichik harfga o'tganda qoladigan nuqta
-                ch.isLetterOrDigit() || ch == '\'' -> sb.append(ch)
+                ch.any { it.isLetterOrDigit() } || ch == '\'' -> sb.append(ch)
                 else -> sb.append(' ')
             }
         }
