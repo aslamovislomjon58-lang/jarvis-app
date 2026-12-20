@@ -1,4 +1,4 @@
-﻿package uz.jarvis.assistant
+package uz.jarvis.assistant
 
 import android.Manifest
 import android.app.Notification
