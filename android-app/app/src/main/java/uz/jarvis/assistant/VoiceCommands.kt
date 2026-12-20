@@ -146,7 +146,7 @@ object VoiceCommands {
     internal fun tokenize(raw: String): List<String> {
         val sb = StringBuilder(raw.length)
     for (original in raw.lowercase(Locale.ROOT)) {
-        val mapped = when (original) {
+        val mapped = when (original.toString()) {
             '\u02BB', '\u02BC', '\u2018', '\u2019', '\u0060', '\u00B4', '\u2032' -> "'"
             "Д±" -> "i"
             "Ец" -> "s"
@@ -158,7 +158,7 @@ object VoiceCommands {
             "Г@" -> "i"
             "Г»" -> "u"
             "С‘" -> "e"
-            else -> original
+            else -> original.toString()
         }
         for (ch in mapped) {
             when {
