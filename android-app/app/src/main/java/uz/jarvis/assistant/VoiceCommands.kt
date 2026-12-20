@@ -161,7 +161,7 @@ object VoiceCommands {
                 else -> original
             }
             when {
-                ch == '\u0307'.firstOrNull() -> Unit // "Д°" kichik harfga o'tganda qoladigan nuqta
+                ch == "\u0307" -> Unit // "Д°" kichik harfga o'tganda qoladigan nuqta
                 ch.isLetterOrDigit() || ch == '\'' -> sb.append(ch)
                 else -> sb.append(' ')
             }
